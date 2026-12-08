@@ -21,17 +21,14 @@ const OVERSCAN = 12
 const DETAIL_FIELDS = 3
 /** Days with more all-day events than this start with that group collapsed. */
 const ALL_DAY_COLLAPSE = 20
-const GROUP_KEY = 'tipd:listGroup'
 
-type GroupBy = 'time' | 'source'
 type Item = { event: SourceEvent; column: Column }
-type Group = { key: string; label: string; color?: string; items: Item[] }
+type Group = { key: string; label: string; items: Item[] }
 type HeaderRow = {
   kind: 'header'
   key: string
   label: string
   count: number
-  color?: string
 }
 type Row = HeaderRow | ({ kind: 'event'; key: string } & Item)
 
@@ -41,14 +38,6 @@ interface Props {
   inspect: Inspect | null
   onInspect: (i: Inspect) => void
   onRetry: (id: string) => void
-}
-
-function readGroupBy(): GroupBy {
-  try {
-    return localStorage.getItem(GROUP_KEY) === 'source' ? 'source' : 'time'
-  } catch {
-    return 'time'
-  }
 }
 
 const byStart = (a: Item, b: Item) => a.event.start - b.event.start
@@ -85,26 +74,9 @@ function groupByTime(columns: Column[], date: string): Group[] {
   return out
 }
 
-function groupBySource(columns: Column[]): Group[] {
-  return columns
-    .filter((c) => c.events.length)
-    .map((column) => ({
-      key: `s-${column.id}`,
-      label: column.entry.name,
-      color: column.color.bg,
-      // All-day events first, then by time.
-      items: column.events
-        .map((event) => ({ event, column }))
-        .sort(
-          (a, b) =>
-            Number(!a.event.allDay) - Number(!b.event.allDay) || byStart(a, b),
-        ),
-    }))
-}
-
 /**
  * Every event from every source as a dense, virtualized table, grouped by
- * hour or by source. Group headers collapse, and chips hide sources.
+ * hour. Group headers collapse, and chips hide sources.
  */
 export function ListView({
   date,
@@ -113,7 +85,6 @@ export function ListView({
   onInspect,
   onRetry,
 }: Props) {
-  const [groupBy, setGroupBy] = useState<GroupBy>(readGroupBy)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   // Collapsed group keys; `null` until a header is clicked, so the all-day
   // default can follow the data.
@@ -121,21 +92,12 @@ export function ListView({
 
   useEffect(() => {
     setCollapsed(null)
-  }, [date, groupBy])
-
-  const changeGroupBy = (g: GroupBy) => {
-    setGroupBy(g)
-    try {
-      localStorage.setItem(GROUP_KEY, g)
-    } catch {}
-  }
+  }, [date])
 
   const groups = useMemo(() => {
     const shown = columns.filter((c) => !hidden.has(c.id))
-    return groupBy === 'source'
-      ? groupBySource(shown)
-      : groupByTime(shown, date)
-  }, [columns, hidden, groupBy, date])
+    return groupByTime(shown, date)
+  }, [columns, hidden, date])
 
   const closedKeys = useMemo(() => {
     if (collapsed) return collapsed
@@ -162,7 +124,6 @@ export function ListView({
         key: g.key,
         label: g.label,
         count: g.items.length,
-        color: g.color,
       })
       if (closedKeys.has(g.key)) continue
       for (const item of g.items)
@@ -207,7 +168,7 @@ export function ListView({
 
   useEffect(() => {
     ref.current?.scrollTo({ top: 0 })
-  }, [date, groupBy])
+  }, [date])
 
   // Binary search the first visible row.
   let lo = 0
@@ -253,9 +214,6 @@ export function ListView({
         <span className={`list-caret ${closed ? 'closed' : ''}`}>
           <Icon name="chevron-down" size={12} />
         </span>
-        {row.color && (
-          <span className="swatch" style={{ background: row.color }} />
-        )}
         <span className="list-header-label">{row.label}</span>
         <span className="list-header-count">{formatNumber(row.count)}</span>
       </button>
@@ -265,19 +223,6 @@ export function ListView({
   return (
     <div className="list-wrap">
       <div className="list-toolbar">
-        <div className="segmented small" role="group" aria-label="Group by">
-          {(['time', 'source'] as const).map((g) => (
-            <button
-              key={g}
-              className={groupBy === g ? 'active' : ''}
-              onClick={() => changeGroupBy(g)}
-            >
-              {/* "By" is dropped on narrow screens with the other segmented labels. */}
-              <span>By </span>
-              {g === 'time' ? 'time' : 'source'}
-            </button>
-          ))}
-        </div>
         <div className="list-chips">
           {columns.map((c) => {
             const off = hidden.has(c.id)
@@ -326,10 +271,7 @@ export function ListView({
           </div>
         )}
         {pinned && header(pinned)}
-        <div
-          className={`list-rows by-${groupBy}`}
-          style={{ height: offsets[rows.length] }}
-        >
+        <div className="list-rows" style={{ height: offsets[rows.length] }}>
           {rows.slice(start, end).map((row, i) => {
             const top = offsets[start + i]
             if (row.kind === 'header') return header(row, top)

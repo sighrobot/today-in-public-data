@@ -899,18 +899,6 @@ code {
   min-width: 0;
 }
 
-.list-toolbar .segmented {
-  flex-shrink: 0;
-}
-
-.segmented.small button {
-  gap: 0;
-  white-space: pre;
-  height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
-}
-
 .list-chips {
   display: flex;
   gap: 4px;
@@ -1054,14 +1042,6 @@ code {
   background: none;
   font-size: 13px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
-}
-
-.by-source .list-row {
-  grid-template-columns: 64px minmax(0, 1.6fr) minmax(0, 1fr);
-}
-
-.by-source .list-source {
-  display: none;
 }
 
 .list-row:hover {
@@ -1467,10 +1447,6 @@ p.errors {
     grid-template-columns: 58px 10px minmax(0, 1fr);
     gap: 8px;
     padding: 0 10px;
-  }
-
-  .by-source .list-row {
-    grid-template-columns: 58px minmax(0, 1fr);
   }
 
   .list-source-name,

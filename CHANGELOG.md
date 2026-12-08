@@ -5,8 +5,8 @@
 - The timeline shows every event again, as in v1. Each event is a tile at its own time. Overlapping tiles cascade like in Google Calendar: each one is offset to the right and drawn over the one before. Busy sources grow into wide walls, and past 20 lanes tiles stack like shingles instead of hiding behind a "+N" count. On screens 640px wide or less, columns use at most 6 lanes, so the widest one fits about one phone screen.
 - Denser list view:
   - 26px rows, with each event's first details shown inline (for example magnitude, depth and place)
-  - group by time or by source, with collapsible group headers that show counts, and the current header pinned at the top
-  - all-day events go last when grouped by time, and start collapsed when there are more than 20
+  - events grouped by hour, with collapsible group headers that show counts, and the current header pinned at the top
+  - all-day events go last, and start collapsed when there are more than 20
   - chips to hide or show a source in the list
 - Only the tiles near the visible part of the timeline are rendered, so walls of thousands of events stay fast.
 
