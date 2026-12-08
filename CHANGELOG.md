@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## `v3.2.0` - 2026-12-08
+
+- New map view, alongside the timeline and the list (`v` cycles through all three):
+  - every event with coordinates is a point, coloured by source; hover shows what it is, and clicking opens it in the inspector
+  - the view fits the points when the map opens or the sources change, including points on both sides of the date line, and stays put when the date changes
+  - a strip of hourly counts along the bottom: click an hour, or drag across several, to show only those hours
+  - a legend shows how many of each source's events are on the map, flags sources with no locations, and hides or shows a source
+  - the map library loads only when the map is opened, and the basemap is OpenFreeMap's free Positron style
+- The interface font is now [Inter Tight](https://fonts.google.com/specimen/Inter+Tight). It's self-hosted through `next/font`, so the browser makes no request to Google.
+- Removed the month calendar from the sidebar; the date input in the header replaces it. On narrow screens, where the header has no room for it, the date input is at the top of the sources drawer.
+
 ## `v3.1.0` - 2026-12-08
 
 - The timeline shows every event again, as in v1. Each event is a tile at its own time. Overlapping tiles cascade like in Google Calendar: each one is offset to the right and drawn over the one before. Busy sources grow into wide walls, and past 20 lanes tiles stack like shingles instead of hiding behind a "+N" count. On screens 640px wide or less, columns use at most 6 lanes, so the widest one fits about one phone screen.

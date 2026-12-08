@@ -6,7 +6,6 @@ import type { CatalogEntry } from '@/lib/client/catalog'
 import type { Swatch } from '@/lib/client/colors'
 import { formatNumber } from '@/lib/client/format'
 import pkg from '@/package.json'
-import { Calendar } from './Calendar'
 import { Icon } from './Icon'
 
 export interface SourceStatus {
@@ -70,7 +69,18 @@ export function Sidebar(p: Props) {
 
   return (
     <aside className="sidebar">
-      <Calendar date={p.date} onSelect={p.onDate} />
+      {/* Only shown on narrow screens, where the header has no date input. */}
+      <label className="sidebar-date">
+        <span>Date</span>
+        <input
+          className="date-input"
+          type="date"
+          value={p.date}
+          min="1900-01-01"
+          max="2100-12-31"
+          onChange={(e) => e.target.value && p.onDate(e.target.value)}
+        />
+      </label>
 
       <section className="sources">
         {p.selected.length > 0 && (

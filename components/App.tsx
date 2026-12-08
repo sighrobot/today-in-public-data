@@ -21,13 +21,20 @@ import {
   registerCustomAdapters,
   useStoreVersion,
 } from '@/lib/client/store'
+import dynamic from 'next/dynamic'
 import { CustomAdapterDialog } from './CustomAdapterDialog'
 import { Header } from './Header'
 import { Inspector, type Inspect } from './Inspector'
 import { ListView } from './ListView'
 import { Sidebar } from './Sidebar'
 import { Timeline } from './Timeline'
-import type { Column, View } from './types'
+import { VIEWS, type Column, type View } from './types'
+
+// The map library is large: only load it when the map is opened.
+const MapView = dynamic(() => import('./MapView'), {
+  ssr: false,
+  loading: () => <div className="map-view map-loading">Loading map…</div>,
+})
 
 const LS_SOURCES = 'tipd:sources'
 const LS_VIEW = 'tipd:view'
@@ -58,7 +65,7 @@ function readUrl(): UrlState {
   return {
     date: date && isDateString(date) ? date : today(),
     sources: s ? s.split(',').filter(Boolean) : null,
-    view: view === 'list' || view === 'timeline' ? view : null,
+    view: VIEWS.includes(view as View) ? (view as View) : null,
   }
 }
 
@@ -105,9 +112,10 @@ export default function App({ catalog }: { catalog: CatalogEntry[] }) {
       (id) => byId.has(id),
     ),
   )
-  const [view, setView] = useState<View>(
-    () => initial.view ?? (readJson<View>(LS_VIEW, 'timeline') as View),
-  )
+  const [view, setView] = useState<View>(() => {
+    const saved = readJson<View>(LS_VIEW, 'timeline')
+    return initial.view ?? (VIEWS.includes(saved) ? saved : 'timeline')
+  })
   const [zoom, setZoom] = useState(() => readJson<number>(LS_ZOOM, 2))
   const [inspect, setInspect] = useState<Inspect | null>(null)
   const [query, setQuery] = useState('')
@@ -255,7 +263,7 @@ export default function App({ catalog }: { catalog: CatalogEntry[] }) {
           goTo(today())
           break
         case 'v':
-          setView((v) => (v === 'timeline' ? 'list' : 'timeline'))
+          setView((v) => VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length])
           break
         case '/':
           e.preventDefault()
@@ -323,10 +331,9 @@ export default function App({ catalog }: { catalog: CatalogEntry[] }) {
           catalog={allCatalog}
           selected={selected}
           status={statusById}
-          onDate={(d) => {
-            goTo(d)
-            setDrawer(false)
-          }}
+          // Leave the drawer open: phone date pickers report every change
+          // while the wheels spin.
+          onDate={goTo}
           onToggle={toggleSource}
           onMove={moveSource}
           onClear={() => setSelected([])}
@@ -362,6 +369,13 @@ export default function App({ catalog }: { catalog: CatalogEntry[] }) {
               onInspect={setInspect}
               onRetry={(id) => load(id, date, { force: true })}
               onRemove={toggleSource}
+            />
+          ) : view === 'map' ? (
+            <MapView
+              date={date}
+              columns={columns}
+              inspect={inspect}
+              onInspect={setInspect}
             />
           ) : (
             <ListView

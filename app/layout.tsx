@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from 'next'
+import { Inter_Tight } from 'next/font/google'
 import './globals.css'
+
+// Self-hosted at build time: no request to Google from the browser.
+const sans = Inter_Tight({
+  subsets: ['latin', 'latin-ext'],
+  display: 'swap',
+  variable: '--font-sans',
+})
 
 export const metadata: Metadata = {
   title: 'Today in Public Data',
@@ -31,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   )

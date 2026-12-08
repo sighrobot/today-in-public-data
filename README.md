@@ -4,7 +4,7 @@
 
 See it live: [publicdata.today](https://publicdata.today/)
 
-Today in Public Data is a collection of **adapters**, one per public data source. Each adapter turns that day's records from the source into calendar events. Pick a day and a few sources, then read them side by side on a timeline or in a list.
+Today in Public Data is a collection of **adapters**, one per public data source. Each adapter turns that day's records from the source into calendar events. Pick a day and a few sources, then read them side by side on a timeline, in a list or on a map.
 
 ## Adapters
 
@@ -111,7 +111,8 @@ Custom adapters that you add in the app are validated, saved in your browser onl
   - Identical requests in flight are shared.
 - `GET /api/adapters` and `GET /api/adapters/:id` serve the definitions.
 - The app loads each source on its own and caches it per day. It also prefetches the neighbouring days when you hover the arrows.
-- The app keeps its state in the URL (`?date=2026-12-08&s=usgs-earthquakes,federal-register&view=list`) and remembers your sources between visits.
+- The map shows every event that has coordinates. Its basemap is [OpenFreeMap](https://openfreemap.org/)'s free Positron style, loaded only when you open the map. If the basemap can't load, the points are drawn on a plain background.
+- The app keeps its state in the URL (`?date=2026-12-08&s=usgs-earthquakes,federal-register&view=map`) and remembers your sources between visits.
 
 Keyboard shortcuts:
 
@@ -119,7 +120,7 @@ Keyboard shortcuts:
 | --------- | -------------------------------------- |
 | `←` / `→` | previous / next day                    |
 | `t`       | today                                  |
-| `v`       | switch between timeline and list       |
+| `v`       | switch between timeline, list and map  |
 | `/`       | filter events                          |
 | `+` / `-` | zoom the timeline                      |
 | `j` / `k` | next / previous event in the inspector |
