@@ -14,9 +14,9 @@
   --header-h: 52px;
   --sidebar-w: 300px;
   --inspector-w: 380px;
-  /* --font-atkinson is set by next/font in app/layout.tsx. */
+  /* --font-sans is set by next/font in app/layout.tsx. */
   --font:
-    var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    var(--font-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
     Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
