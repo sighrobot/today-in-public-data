@@ -1,5 +1,15 @@
 import type { Metadata, Viewport } from 'next'
+import { Atkinson_Hyperlegible_Next } from 'next/font/google'
 import './globals.css'
+
+// Self-hosted at build time: no request to Google from the browser.
+const atkinson = Atkinson_Hyperlegible_Next({
+  subsets: ['latin', 'latin-ext'],
+  display: 'swap',
+  variable: '--font-atkinson',
+  // Next has no metrics for this family to size-match a fallback font.
+  adjustFontFallback: false,
+})
 
 export const metadata: Metadata = {
   title: 'Today in Public Data',
@@ -31,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={atkinson.variable}>
       <body>{children}</body>
     </html>
   )

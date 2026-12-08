@@ -8,6 +8,7 @@
   - a strip of hourly counts along the bottom: click an hour, or drag across several, to show only those hours
   - a legend shows how many of each source's events are on the map, flags sources with no locations, and hides or shows a source
   - the map library loads only when the map is opened, and the basemap is OpenFreeMap's free Positron style
+- The interface font is now [Atkinson Hyperlegible Next](https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next), designed by the Braille Institute for legibility. It's self-hosted through `next/font`, so the browser makes no request to Google.
 
 ## `v3.1.0` - 2026-12-08
 
