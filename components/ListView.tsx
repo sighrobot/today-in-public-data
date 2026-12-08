@@ -1,25 +1,36 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { addDays } from '@/lib/adapter/dates'
 import type { SourceEvent } from '@/lib/adapter/types'
 import {
   formatHour,
+  formatNumber,
   formatShortDate,
   formatTime,
   localDayStart,
 } from '@/lib/client/format'
 import { ColumnStatus } from './ColumnStatus'
+import { Icon } from './Icon'
 import type { Inspect } from './Inspector'
 import type { Column } from './types'
 
-const HEADER_H = 32
-const ROW_H = 36
-const OVERSCAN = 8
+const HEADER_H = 28
+const ROW_H = 26
+const OVERSCAN = 12
+const DETAIL_FIELDS = 3
+/** Days with more all-day events than this start with that group collapsed. */
+const ALL_DAY_COLLAPSE = 20
 
-type Row =
-  | { kind: 'header'; key: string; label: string }
-  | { kind: 'event'; key: string; event: SourceEvent; column: Column }
+type Item = { event: SourceEvent; column: Column }
+type Group = { key: string; label: string; items: Item[] }
+type HeaderRow = {
+  kind: 'header'
+  key: string
+  label: string
+  count: number
+}
+type Row = HeaderRow | ({ kind: 'event'; key: string } & Item)
 
 interface Props {
   date: string
@@ -29,7 +40,44 @@ interface Props {
   onRetry: (id: string) => void
 }
 
-/** Every event from every source, in time order, grouped by hour. Virtualized. */
+const byStart = (a: Item, b: Item) => a.event.start - b.event.start
+
+function groupByTime(columns: Column[], date: string): Group[] {
+  const allDay: Item[] = []
+  const timed: Item[] = []
+  for (const column of columns)
+    for (const event of column.events)
+      (event.allDay ? allDay : timed).push({ event, column })
+  timed.sort(byStart)
+
+  const dayStart = localDayStart(date)
+  const dayEnd = localDayStart(addDays(date, 1))
+  const out: Group[] = []
+  let current: Group | null = null
+  for (const item of timed) {
+    const d = new Date(item.event.start)
+    d.setMinutes(0, 0, 0)
+    const h = d.getTime()
+    if (current?.key !== `h-${h}`) {
+      const off = h < dayStart || h >= dayEnd
+      current = {
+        key: `h-${h}`,
+        label: `${formatHour(h)}${off ? ` · ${formatShortDate(h)}` : ''}`,
+        items: [],
+      }
+      out.push(current)
+    }
+    current.items.push(item)
+  }
+  // All-day events go last: a long block of them would bury the timed ones.
+  if (allDay.length) out.push({ key: 'h-all', label: 'All day', items: allDay })
+  return out
+}
+
+/**
+ * Every event from every source as a dense, virtualized table, grouped by
+ * hour. Group headers collapse, and chips hide sources.
+ */
 export function ListView({
   date,
   columns,
@@ -37,50 +85,56 @@ export function ListView({
   onInspect,
   onRetry,
 }: Props) {
-  const rows = useMemo(() => {
-    const allDay: Row[] = []
-    const timed: Array<{ event: SourceEvent; column: Column }> = []
-    for (const column of columns)
-      for (const event of column.events) {
-        if (event.allDay)
-          allDay.push({
-            kind: 'event',
-            key: `${column.id}:${event.id}`,
-            event,
-            column,
-          })
-        else timed.push({ event, column })
-      }
-    timed.sort((a, b) => a.event.start - b.event.start)
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
+  // Collapsed group keys; `null` until a header is clicked, so the all-day
+  // default can follow the data.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string> | null>(null)
 
-    const dayStart = localDayStart(date)
-    const dayEnd = localDayStart(addDays(date, 1))
+  useEffect(() => {
+    setCollapsed(null)
+  }, [date])
+
+  const groups = useMemo(() => {
+    const shown = columns.filter((c) => !hidden.has(c.id))
+    return groupByTime(shown, date)
+  }, [columns, hidden, date])
+
+  const closedKeys = useMemo(() => {
+    if (collapsed) return collapsed
+    const all = groups.find((g) => g.key === 'h-all')
+    return new Set(
+      all && all.items.length > ALL_DAY_COLLAPSE && groups.length > 1
+        ? ['h-all']
+        : [],
+    )
+  }, [collapsed, groups])
+
+  const toggle = (key: string) => {
+    const next = new Set(closedKeys)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    setCollapsed(next)
+  }
+
+  const rows = useMemo(() => {
     const out: Row[] = []
-    if (allDay.length)
-      out.push({ kind: 'header', key: 'h-all', label: 'All day' }, ...allDay)
-    let hour = -1
-    for (const { event, column } of timed) {
-      const d = new Date(event.start)
-      d.setMinutes(0, 0, 0)
-      const h = d.getTime()
-      if (h !== hour) {
-        hour = h
-        const off = h < dayStart || h >= dayEnd
-        out.push({
-          kind: 'header',
-          key: `h-${h}`,
-          label: `${formatHour(h)}${off ? ` · ${formatShortDate(h)}` : ''}`,
-        })
-      }
+    for (const g of groups) {
       out.push({
-        kind: 'event',
-        key: `${column.id}:${event.id}`,
-        event,
-        column,
+        kind: 'header',
+        key: g.key,
+        label: g.label,
+        count: g.items.length,
       })
+      if (closedKeys.has(g.key)) continue
+      for (const item of g.items)
+        out.push({
+          kind: 'event',
+          key: `${item.column.id}:${item.event.id}`,
+          ...item,
+        })
     }
     return out
-  }, [columns, date])
+  }, [groups, closedKeys])
 
   const offsets = useMemo(() => {
     const o = new Float64Array(rows.length + 1)
@@ -130,63 +184,140 @@ export function ListView({
     end++
   end = Math.min(rows.length, end + OVERSCAN)
 
+  // The header of the group at the top of the viewport stays pinned.
+  let pinned: HeaderRow | null = null
+  for (let i = Math.min(lo, rows.length - 1); i >= 0; i--) {
+    const r = rows[i]
+    if (r.kind === 'header') {
+      if (offsets[i] < viewport.top) pinned = r
+      break
+    }
+  }
+
   const activeKey = inspect?.eventId
     ? `${inspect.sourceId}:${inspect.eventId}`
     : null
   const pending = columns.filter((c) => c.state?.status !== 'ok')
+  const shownCount = groups.reduce((n, g) => n + g.items.length, 0)
+
+  const header = (row: HeaderRow, top?: number) => {
+    const closed = closedKeys.has(row.key)
+    const isPinned = top === undefined
+    return (
+      <button
+        key={isPinned ? 'pinned' : row.key}
+        className={`list-header ${isPinned ? 'pinned' : ''}`}
+        style={isPinned ? undefined : { top, height: HEADER_H }}
+        onClick={() => toggle(row.key)}
+        aria-expanded={!closed}
+      >
+        <span className={`list-caret ${closed ? 'closed' : ''}`}>
+          <Icon name="chevron-down" size={12} />
+        </span>
+        <span className="list-header-label">{row.label}</span>
+        <span className="list-header-count">{formatNumber(row.count)}</span>
+      </button>
+    )
+  }
 
   return (
-    <div className="list-view" ref={ref}>
-      {pending.length > 0 && (
-        <div className="list-status">
-          {pending.map((c) => (
-            <div key={c.id} className="list-status-row">
-              <span className="swatch" style={{ background: c.color.bg }} />
-              <span>{c.entry.name}</span>
-              <ColumnStatus column={c} onRetry={() => onRetry(c.id)} />
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="list-rows" style={{ height: offsets[rows.length] }}>
-        {rows.slice(start, end).map((row, i) => {
-          const top = offsets[start + i]
-          if (row.kind === 'header') {
+    <div className="list-wrap">
+      <div className="list-toolbar">
+        <div className="list-chips">
+          {columns.map((c) => {
+            const off = hidden.has(c.id)
             return (
-              <div
-                key={row.key}
-                className="list-header"
-                style={{ top, height: HEADER_H }}
+              <button
+                key={c.id}
+                className={`list-chip ${off ? 'off' : ''}`}
+                style={{ '--chip-bg': c.color.bg } as CSSProperties}
+                aria-pressed={!off}
+                title={`${off ? 'Show' : 'Hide'} ${c.entry.name} in the list`}
+                onClick={() =>
+                  setHidden((h) => {
+                    const next = new Set(h)
+                    if (off) next.delete(c.id)
+                    else next.add(c.id)
+                    return next
+                  })
+                }
               >
-                {row.label}
-              </div>
+                <span className="swatch" />
+                <span className="list-chip-name">{c.entry.name}</span>
+                <span className="list-chip-count">
+                  {formatNumber(c.events.length)}
+                </span>
+              </button>
             )
-          }
-          const { event, column } = row
-          return (
-            <button
-              key={row.key}
-              className={`list-row ${activeKey === row.key ? 'active' : ''}`}
-              style={{ top, height: ROW_H }}
-              onClick={() =>
-                onInspect({ sourceId: column.id, eventId: event.id })
-              }
-            >
-              <span
-                className="swatch"
-                style={{ background: column.color.bg }}
-              />
-              <span className="list-time">
-                {event.allDay ? '' : formatTime(event.start)}
-              </span>
-              <span className="list-title">{event.title}</span>
-              <span className="list-source">{column.entry.name}</span>
-            </button>
-          )
-        })}
-        {rows.length === 0 && pending.length === 0 && (
-          <p className="empty-list muted">No events.</p>
+          })}
+        </div>
+        {hidden.size > 0 && (
+          <span className="list-shown muted">
+            {formatNumber(shownCount)} shown
+          </span>
         )}
+      </div>
+
+      <div className="list-view" ref={ref}>
+        {pending.length > 0 && (
+          <div className="list-status">
+            {pending.map((c) => (
+              <div key={c.id} className="list-status-row">
+                <span className="swatch" style={{ background: c.color.bg }} />
+                <span>{c.entry.name}</span>
+                <ColumnStatus column={c} onRetry={() => onRetry(c.id)} />
+              </div>
+            ))}
+          </div>
+        )}
+        {pinned && header(pinned)}
+        <div className="list-rows" style={{ height: offsets[rows.length] }}>
+          {rows.slice(start, end).map((row, i) => {
+            const top = offsets[start + i]
+            if (row.kind === 'header') return header(row, top)
+            const { event, column } = row
+            const details = event.fields?.slice(0, DETAIL_FIELDS) ?? []
+            return (
+              <button
+                key={row.key}
+                className={`list-row ${activeKey === row.key ? 'active' : ''}`}
+                style={{ top, height: ROW_H }}
+                onClick={() =>
+                  onInspect({ sourceId: column.id, eventId: event.id })
+                }
+                title={event.title}
+              >
+                <span className="list-time">
+                  {event.allDay ? (
+                    <span className="muted">all day</span>
+                  ) : (
+                    formatTime(event.start)
+                  )}
+                </span>
+                <span className="list-source">
+                  <span
+                    className="swatch"
+                    style={{ background: column.color.bg }}
+                  />
+                  <span className="list-source-name">{column.entry.name}</span>
+                </span>
+                <span className="list-title">{event.title}</span>
+                <span className="list-details">
+                  {details.map(([label, value]) => (
+                    <span key={label}>
+                      <span className="list-detail-label">{label}</span> {value}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+          {rows.length === 0 && pending.length === 0 && (
+            <p className="empty-list muted">
+              {hidden.size ? 'All sources are hidden.' : 'No events.'}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )

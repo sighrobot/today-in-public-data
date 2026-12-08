@@ -882,6 +882,85 @@ code {
 
 /* ---------- list ---------- */
 
+.list-wrap {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.list-chips {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+}
+
+.list-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.list-chip .swatch {
+  background: var(--chip-bg);
+}
+
+.list-chip:hover {
+  background: var(--bg-2);
+}
+
+.list-chip.off {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.list-chip.off .swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--chip-bg);
+}
+
+.list-chip.off .list-chip-name {
+  text-decoration: line-through;
+}
+
+.list-chip-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-chip-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.list-shown {
+  flex-shrink: 0;
+  font-size: 12px;
+  margin-left: auto;
+}
+
 .list-view {
   flex: 1;
   overflow-y: auto;
@@ -911,23 +990,58 @@ code {
   right: 0;
   display: flex;
   align-items: center;
+  border: 0;
+  text-align: left;
 }
 
 .list-header {
-  padding: 0 16px;
+  gap: 6px;
+  padding: 0 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink-2);
   border-top: 1px solid var(--line);
   background: var(--bg-2);
 }
 
+.list-header:hover {
+  background: var(--bg-3);
+}
+
+.list-header.pinned {
+  position: sticky;
+  top: 0;
+  height: 28px;
+  margin-bottom: -28px;
+  z-index: 2;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.list-caret {
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform 120ms;
+}
+
+.list-caret.closed {
+  transform: rotate(-90deg);
+}
+
+.list-header-count {
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .list-row {
-  gap: 14px;
-  padding: 0 16px;
-  border: 0;
+  display: grid;
+  grid-template-columns: 64px 150px minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 12px 0 16px;
   background: none;
-  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
 }
 
 .list-row:hover {
@@ -936,34 +1050,51 @@ code {
 
 .list-row.active {
   background: var(--bg-3);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.list-row.active .list-title {
   font-weight: 600;
 }
 
 .list-time {
-  width: 72px;
   white-space: nowrap;
-  flex-shrink: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-}
-
-.list-title {
-  flex: 1;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12px;
 }
 
 .list-source {
-  flex-shrink: 0;
-  max-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--ink-2);
+}
+
+.list-source-name,
+.list-title,
+.list-details {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.list-details {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.list-details > span + span::before {
+  content: ' · ';
+  color: var(--muted);
+}
+
+.list-detail-label {
+  color: var(--muted);
 }
 
 .empty-list {
@@ -1312,7 +1443,14 @@ p.errors {
     width: auto;
   }
 
-  .list-source {
+  .list-row {
+    grid-template-columns: 58px 10px minmax(0, 1fr);
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .list-source-name,
+  .list-details {
     display: none;
   }
 }
