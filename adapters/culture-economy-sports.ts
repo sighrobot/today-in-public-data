@@ -1,0 +1,297 @@
+import type { Adapter, MapSpec } from '@/lib/adapter/types'
+
+const onThisDay = (kind: 'events' | 'births' | 'deaths', name: string, description: string): Adapter => ({
+  id: `wikipedia-${kind}`,
+  name,
+  description,
+  homepage: 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries',
+  category: 'Culture & Media',
+  region: 'Global',
+  request: { url: `https://en.wikipedia.org/api/rest_v1/feed/onthisday/${kind}/{date:MM}/{date:DD}` },
+  // Anniversaries: every year's entry belongs to this calendar day.
+  window: 'none',
+  map: {
+    items: kind,
+    id: '{{year}}-{{pages.0.pageid}}',
+    title: '{{year}}: {{text}}',
+    url: '{{pages.0.content_urls.desktop.page}}',
+    image: '{{pages.0.thumbnail.source}}',
+    body: '{{pages.0.extract}}',
+    fields: { Year: '{{year}}', Article: '{{pages.0.titles.normalized}}' },
+  },
+})
+
+/** Countries covered by the public holidays adapter (Nager.Date codes). */
+const HOLIDAY_COUNTRIES = [
+  'US', 'CA', 'MX', 'BR', 'AR', 'CO', 'GB', 'IE', 'FR', 'DE', 'ES', 'IT', 'NL', 'SE',
+  'PL', 'UA', 'TR', 'EG', 'NG', 'ZA', 'JP', 'KR', 'CN', 'PH', 'ID', 'AU', 'NZ',
+]
+
+export const culture: Adapter[] = [
+  onThisDay('events', 'On This Day: Events', 'Historical events on this calendar day, from Wikipedia.'),
+  onThisDay('births', 'On This Day: Births', 'Notable people born on this calendar day, from Wikipedia.'),
+  onThisDay('deaths', 'On This Day: Deaths', 'Notable people who died on this calendar day, from Wikipedia.'),
+  {
+    id: 'wikipedia-most-read',
+    name: 'Most-Read Wikipedia Articles',
+    description: 'The 50 most viewed English Wikipedia articles of the day.',
+    homepage: 'https://wikimedia.org/api/rest_v1/#/Pageviews%20data',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/{date:YYYY}/{date:MM}/{date:DD}',
+    },
+    limit: 50,
+    notes: 'Available the day after.',
+    map: {
+      items: 'items.0.articles',
+      where: [{ value: '{{article}}', notMatches: '^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Talk:|-$)' }],
+      id: '{{article}}',
+      title: '{{article|replace:_:" "}}',
+      url: 'https://en.wikipedia.org/wiki/{{article|encode}}',
+      fields: { Views: '{{views|number}}', Rank: '#{{rank}}' },
+    },
+  },
+  {
+    id: 'public-holidays',
+    name: 'Public Holidays',
+    description: `National public holidays in ${HOLIDAY_COUNTRIES.length} countries, from Nager.Date.`,
+    homepage: 'https://date.nager.at/',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: HOLIDAY_COUNTRIES.map((c) => `https://date.nager.at/api/v3/PublicHolidays/{date:YYYY}/${c}`),
+    },
+    // One response per country: keep today's holidays and merge countries
+    // that share one.
+    jq: `[.[][] | select(.date == $date)] | group_by(.name) | map({
+      name: .[0].name, date: .[0].date,
+      localNames: (map(.localName) | unique), countries: (map(.countryCode) | unique),
+      types: (map(.types[]) | unique)})`,
+    map: {
+      id: '{{name}}',
+      title: '{{name}}',
+      time: '{{date}}',
+      url: 'https://en.wikipedia.org/w/index.php?search={{name|encode}}',
+      fields: {
+        Countries: '{{countries|join}}',
+        'Local names': "{{localNames|join:' / '}}",
+        Type: '{{types|join}}',
+      },
+    },
+  },
+  {
+    id: 'wikipedia-holidays',
+    name: 'Holidays & Observances',
+    description: 'Holidays and observances on this calendar day, from Wikipedia.',
+    homepage: 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: { url: 'https://en.wikipedia.org/api/rest_v1/feed/onthisday/holidays/{date:MM}/{date:DD}' },
+    window: 'none',
+    map: {
+      items: 'holidays',
+      title: '{{text}}',
+      url: '{{pages.0.content_urls.desktop.page}}',
+      image: '{{pages.0.thumbnail.source}}',
+      body: '{{pages.0.extract}}',
+    },
+  },
+  {
+    id: 'hacker-news',
+    name: 'Hacker News Front Page',
+    description: 'Stories that made the Hacker News front page, via Algolia.',
+    homepage: 'https://hn.algolia.com/api',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://hn.algolia.com/api/v1/search',
+      params: {
+        tags: 'front_page',
+        numericFilters: 'created_at_i>={date:unix},created_at_i<{date+1:unix}',
+        hitsPerPage: 200,
+      },
+    },
+    map: {
+      items: 'hits',
+      id: '{{objectID}}',
+      title: '{{title}}',
+      time: '{{created_at_i}}',
+      url: '{{url ?? story_url}}',
+      fields: {
+        Points: '{{points}}',
+        Comments: '{{num_comments}}',
+        By: '{{author}}',
+        Discussion: 'https://news.ycombinator.com/item?id={{objectID}}',
+      },
+    },
+  },
+]
+
+const SEC_8K_ITEMS = [
+  '1.01=Material agreement',
+  '1.02=Agreement terminated',
+  '1.03=Bankruptcy',
+  '1.05=Cybersecurity incident',
+  '2.01=Acquisition or disposition',
+  '2.02=Results of operations',
+  '2.03=New financial obligation',
+  '2.05=Exit or restructuring costs',
+  '2.06=Impairment',
+  '3.01=Delisting notice',
+  '3.02=Unregistered equity sale',
+  '3.03=Shareholder rights modified',
+  '4.01=Auditor change',
+  '4.02=Financials no longer reliable',
+  '5.01=Change in control',
+  '5.02=Director or officer change',
+  '5.03=Bylaws or fiscal year amended',
+  '5.07=Shareholder vote',
+  '7.01=Regulation FD disclosure',
+  '8.01=Other events',
+  '9.01=Financial statements and exhibits',
+].join(',')
+
+export const economy: Adapter[] = [
+  {
+    id: 'sec-8k-filings',
+    name: 'SEC 8-K Filings',
+    description: 'Current reports filed by public companies on EDGAR: deals, departures, results.',
+    homepage: 'https://efts.sec.gov/LATEST/search-index?q=&forms=8-K',
+    category: 'Economy',
+    region: 'United States',
+    request: {
+      url: 'https://efts.sec.gov/LATEST/search-index',
+      params: { q: '', dateRange: 'custom', startdt: '{date}', enddt: '{date}', forms: '8-K' },
+      headers: { 'user-agent': 'today-in-public-data (https://publicdata.today)' },
+    },
+    notes: 'EDGAR full-text search returns the first 100 filings.',
+    map: {
+      items: 'hits.hits',
+      id: '{{_id}}',
+      title: '{{_source.display_names.0|before:"(CIK"|trim}}: {{_source.items|lookup:' + SEC_8K_ITEMS + '|join:"; "}}',
+      time: '{{_source.file_date}}',
+      url: 'https://www.sec.gov/Archives/edgar/data/{{_source.ciks.0|round}}/{{_source.adsh|replace:-:}}/{{_id|after:":"}}',
+      fields: {
+        Company: '{{_source.display_names.0}}',
+        Items: '{{_source.items|join}}',
+        Location: '{{_source.biz_locations|join}}',
+        'Period ending': '{{_source.period_ending}}',
+      },
+    },
+  },
+  {
+    id: 'us-debt',
+    name: 'US Public Debt',
+    description: 'Total public debt outstanding, to the penny, from the US Treasury.',
+    homepage: 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/',
+    category: 'Economy',
+    region: 'United States',
+    request: {
+      url: 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny',
+      params: { filter: 'record_date:eq:{date}' },
+    },
+    notes: 'Reported on business days.',
+    map: {
+      items: 'data',
+      id: '{{record_date}}',
+      title: 'US public debt: ${{tot_pub_debt_out_amt|div:1000000000000|fixed:3}} trillion',
+      time: '{{record_date}}',
+      url: 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/',
+      fields: {
+        Total: '${{tot_pub_debt_out_amt|number:2}}',
+        'Held by the public': '${{debt_held_public_amt|number:2}}',
+        Intragovernmental: '${{intragov_hold_amt|number:2}}',
+      },
+    },
+  },
+]
+
+const espnScore: MapSpec['fields'] = {
+  Score:
+    '{{competitions.0.competitors.1.team.abbreviation}} {{competitions.0.competitors.1.score}} – {{competitions.0.competitors.0.score}} {{competitions.0.competitors.0.team.abbreviation}}',
+  Status: '{{status.type.description}}',
+  Venue: '{{competitions.0.venue.fullName}}',
+  TV: '{{competitions.0.broadcasts|pluck:names|first|join}}',
+}
+
+const espn = (id: string, name: string, path: string, description: string): Adapter => ({
+  id,
+  name,
+  description,
+  homepage: `https://www.espn.com/${path.split('/')[1]}/schedule`,
+  category: 'Sports',
+  region: path.includes('soccer') ? 'Global' : 'North America',
+  timezone: 'America/New_York',
+  request: {
+    url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`,
+    params: { dates: '{date:YYYYMMDD}', limit: 200 },
+  },
+  notes: 'Uses ESPN’s public, undocumented scoreboard feed.',
+  map: {
+    items: 'events',
+    id: '{{id}}',
+    title: '{{name}}',
+    time: '{{date}}',
+    url: '{{links.0.href}}',
+    fields: espnScore,
+  },
+})
+
+export const sports: Adapter[] = [
+  {
+    id: 'mlb',
+    name: 'MLB Games',
+    description: 'Major League Baseball games, from the official MLB Stats API.',
+    homepage: 'https://statsapi.mlb.com/',
+    category: 'Sports',
+    region: 'North America',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://statsapi.mlb.com/api/v1/schedule',
+      params: { sportId: 1, date: '{date}' },
+    },
+    map: {
+      items: 'dates.0.games',
+      id: '{{gamePk}}',
+      title: '{{teams.away.team.name}} at {{teams.home.team.name}}',
+      time: '{{gameDate}}',
+      url: 'https://www.mlb.com/gameday/{{gamePk}}',
+      fields: {
+        Score: '{{teams.away.score}} – {{teams.home.score}}',
+        Status: '{{status.detailedState}}',
+        Venue: '{{venue.name}}',
+        Series: '{{seriesDescription}}',
+      },
+    },
+  },
+  {
+    id: 'nhl',
+    name: 'NHL Games',
+    description: 'National Hockey League games, from the NHL’s public API.',
+    homepage: 'https://www.nhl.com/schedule',
+    category: 'Sports',
+    region: 'North America',
+    timezone: 'America/New_York',
+    request: { url: 'https://api-web.nhle.com/v1/schedule/{date}' },
+    map: {
+      items: 'gameWeek.0.games',
+      id: '{{id}}',
+      title:
+        '{{awayTeam.placeName.default}} {{awayTeam.commonName.default}} at {{homeTeam.placeName.default}} {{homeTeam.commonName.default}}',
+      time: '{{startTimeUTC}}',
+      url: 'https://www.nhl.com{{gameCenterLink}}',
+      fields: {
+        Score: '{{awayTeam.abbrev}} {{awayTeam.score}} – {{homeTeam.score}} {{homeTeam.abbrev}}',
+        Status: '{{gameState|lookup:FUT=Scheduled,PRE=Pregame,LIVE=Live,CRIT=Live,FINAL=Final,OFF=Final}}',
+        Venue: '{{venue.default}}',
+      },
+    },
+  },
+  espn('nba', 'NBA Games', 'basketball/nba', 'National Basketball Association games.'),
+  espn('wnba', 'WNBA Games', 'basketball/wnba', 'Women’s National Basketball Association games.'),
+  espn('nfl', 'NFL Games', 'football/nfl', 'National Football League games.'),
+  espn('premier-league', 'Premier League', 'soccer/eng.1', 'English Premier League matches.'),
+  espn('champions-league', 'UEFA Champions League', 'soccer/uefa.champions', 'UEFA Champions League matches.'),
+  espn('mls', 'MLS', 'soccer/usa.1', 'Major League Soccer matches.'),
+]
