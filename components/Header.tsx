@@ -131,6 +131,16 @@ export function Header(p: Props) {
             <Icon name="list" />
             <span>List</span>
           </button>
+          <button
+            role="radio"
+            aria-checked={p.view === 'map'}
+            className={p.view === 'map' ? 'active' : ''}
+            onClick={() => p.onView('map')}
+            title="Map (V)"
+          >
+            <Icon name="map" />
+            <span>Map</span>
+          </button>
         </div>
       </div>
     </header>

@@ -3,7 +3,7 @@
   "author": "Abe Rubenstein (https://abe.sh/)",
   "license": "MIT",
   "repository": "https://github.com/sighrobot/today-in-public-data",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "maplibre-gl": "^5.24.1",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
