@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## `v3.1.0` - 2026-12-08
+
+- The timeline shows every event again, as in v1. Each event is a tile at its own time, and overlapping tiles spill into lanes, so busy sources grow into wide walls. Past 16 lanes, tiles overlap like shingles instead of hiding behind a "+N" count.
+- Only the tiles near the visible part of the timeline are rendered, so walls of thousands of events stay fast.
+
 ## `v3.0.0` - 2026-12-08
 
 A rebuild of the whole project.

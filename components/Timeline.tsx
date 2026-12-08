@@ -10,7 +10,6 @@ import {
   type CSSProperties,
 } from 'react'
 import { addDays, today } from '@/lib/adapter/dates'
-import type { SourceEvent } from '@/lib/adapter/types'
 import {
   formatHour,
   formatNumber,
@@ -18,6 +17,7 @@ import {
   formatTime,
   localDayStart,
 } from '@/lib/client/format'
+import { firstTileAt, packTiles, type Packed } from '@/lib/client/pack'
 import { ColumnStatus } from './ColumnStatus'
 import { Icon } from './Icon'
 import type { Inspect } from './Inspector'
@@ -25,8 +25,12 @@ import type { Column } from './types'
 
 const GUTTER = 64
 const COL_MIN = 220
-const MIN_SLOT_PX = 22
-const SLOT_MINUTES = [5, 10, 15, 20, 30, 60]
+/** Every timed event is a tile this tall: a line of title, a line of time. */
+const TILE_H = 32
+const LANE_MIN = 76
+const MAX_LANES = 16
+/** Tiles are rendered in vertical chunks around the viewport. */
+const CHUNK = 400
 const ALL_DAY_MAX = 3
 const ALL_DAY_ROW = 26
 const HOUR = 3_600_000
@@ -81,9 +85,47 @@ export function Timeline({
 
   const hours = Math.round((rangeEnd - rangeStart) / HOUR)
   const height = hours * hourHeight
-  const slotMinutes =
-    SLOT_MINUTES.find((m) => (m / 60) * hourHeight >= MIN_SLOT_PX) ?? 60
-  const slotPx = (slotMinutes / 60) * hourHeight
+
+  // Pack each column into lanes; a busy column grows wider to fit them.
+  const packs = useMemo(
+    () =>
+      columns.map((c) =>
+        packTiles(c.events, rangeStart, hourHeight, TILE_H, MAX_LANES),
+      ),
+    [columns, rangeStart, hourHeight],
+  )
+  const widths = packs.map((p) => Math.max(COL_MIN, p.lanes * LANE_MIN + 8))
+
+  // Which part of the body is on screen, in CHUNK-sized steps so scrolling
+  // only re-renders when a new chunk comes into view.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<[number, number]>([0, 3])
+  useEffect(() => {
+    const el = scrollRef.current
+    const body = bodyRef.current
+    if (!el || !body) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const top = el.scrollTop - body.offsetTop
+      const from = Math.max(0, Math.floor(top / CHUNK) - 1)
+      const to = Math.ceil((top + el.clientHeight) / CHUNK) + 1
+      setView((v) => (v[0] === from && v[1] === to ? v : [from, to]))
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+    measure()
+    el.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+  const viewTop = view[0] * CHUNK - TILE_H
+  const viewBottom = view[1] * CHUNK
 
   const allDayCounts = columns.map((c) =>
     c.events.reduce((n, e) => n + (e.allDay ? 1 : 0), 0),
@@ -139,10 +181,11 @@ export function Timeline({
   }, [hourHeight])
 
   const gridStyle = {
-    '--cols': columns.length,
     '--gutter': `${GUTTER}px`,
-    '--col-min': `${COL_MIN}px`,
     '--hour': `${hourHeight}px`,
+    '--tile-h': `${TILE_H}px`,
+    '--grid': `${GUTTER}px ${widths.map((w) => `minmax(${w}px, 1fr)`).join(' ')}`,
+    '--grid-min': `${GUTTER + widths.reduce((a, b) => a + b, 0)}px`,
   } as CSSProperties
 
   const hourLabels = []
@@ -211,25 +254,17 @@ export function Timeline({
         )}
       </div>
 
-      <div className="tl-body" style={{ height }}>
+      <div className="tl-body" style={{ height }} ref={bodyRef}>
         <div className="tl-gutter">{hourLabels}</div>
-        {columns.map((c) => (
+        {columns.map((c, i) => (
           <TimelineColumn
             key={c.id}
             column={c}
-            rangeStart={rangeStart}
-            slotMinutes={slotMinutes}
-            slotPx={slotPx}
-            dayStart={dayStart}
-            dayEnd={dayEnd}
-            hourHeight={hourHeight}
+            pack={packs[i]}
+            viewTop={viewTop}
+            viewBottom={viewBottom}
             activeId={
               inspectedSource === c.id ? (inspect?.eventId ?? null) : null
-            }
-            activeCluster={
-              inspectedSource === c.id && !inspect?.eventId
-                ? (inspect?.cluster?.key ?? null)
-                : null
             }
             onInspect={onInspect}
           />
@@ -305,94 +340,50 @@ const AllDayCell = memo(function AllDayCell({
 
 interface ColumnProps {
   column: Column
-  rangeStart: number
-  slotMinutes: number
-  slotPx: number
-  dayStart: number
-  dayEnd: number
-  hourHeight: number
+  pack: Packed
+  viewTop: number
+  viewBottom: number
   activeId: string | null
-  activeCluster: string | null
   onInspect: (i: Inspect) => void
 }
 
 const TimelineColumn = memo(function TimelineColumn({
   column,
-  rangeStart,
-  slotMinutes,
-  slotPx,
+  pack,
+  viewTop,
+  viewBottom,
   activeId,
-  activeCluster,
   onInspect,
 }: ColumnProps) {
-  const slots = useMemo(() => {
-    const size = slotMinutes * 60_000
-    const map = new Map<number, SourceEvent[]>()
-    for (const e of column.events) {
-      if (e.allDay) continue
-      const i = Math.floor((e.start - rangeStart) / size)
-      const list = map.get(i)
-      if (list) list.push(e)
-      else map.set(i, [e])
-    }
-    return map
-  }, [column.events, rangeStart, slotMinutes])
-
-  const tall = slotPx >= 38
   const loading =
     column.state?.status === 'loading' && column.events.length === 0
+  const { tiles, lanes } = pack
+  const from = firstTileAt(tiles, viewTop)
+  const to = firstTileAt(tiles, viewBottom)
+  const visible = tiles.slice(from, to)
+  // Keep the selected tile mounted (and on top) even when it scrolls away.
+  const active = activeId
+    ? tiles.find((t) => t.event.id === activeId)
+    : undefined
+  if (active && !visible.includes(active)) visible.push(active)
 
   return (
     <div
       className={`tl-col ${loading ? 'loading' : ''}`}
-      style={chipStyle(column)}
+      style={{ ...chipStyle(column), '--lanes': lanes } as CSSProperties}
     >
-      {[...slots].map(([i, events]) => {
-        const key = `slot-${i}`
-        const shown = events.length <= 2 ? events : events.slice(0, 1)
-        const rest = events.length - shown.length
-        return (
-          <div
-            key={key}
-            className="slot"
-            style={{ top: i * slotPx, height: slotPx - 2 }}
-          >
-            {shown.map((e) => (
-              <button
-                key={e.id}
-                className={`chip ${activeId === e.id ? 'active' : ''} ${tall ? 'tall' : ''}`}
-                onClick={() =>
-                  onInspect({ sourceId: column.id, eventId: e.id })
-                }
-                title={`${formatTime(e.start)} · ${e.title}`}
-              >
-                <span className="chip-title">{e.title}</span>
-                {tall ? (
-                  <span className="chip-time">{formatTime(e.start)}</span>
-                ) : null}
-              </button>
-            ))}
-            {rest > 0 && (
-              <button
-                className={`chip more ${activeCluster === key ? 'active' : ''}`}
-                onClick={() =>
-                  onInspect({
-                    sourceId: column.id,
-                    cluster: {
-                      key,
-                      label: `${formatTime(events[0].start)} · ${column.entry.name}`,
-                      ids: events.map((e) => e.id),
-                    },
-                  })
-                }
-                title={`${events.length} events from ${formatTime(events[0].start)}`}
-              >
-                +{formatNumber(rest)}
-              </button>
-            )}
-          </div>
-        )
-      })}
+      {visible.map(({ event: e, top, lane }) => (
+        <button
+          key={e.id}
+          className={`chip tile ${activeId === e.id ? 'active' : ''}`}
+          style={{ top, '--lane': lane } as CSSProperties}
+          onClick={() => onInspect({ sourceId: column.id, eventId: e.id })}
+          title={`${formatTime(e.start)} · ${e.title}`}
+        >
+          <span className="chip-title">{e.title}</span>
+          <span className="chip-time">{formatTime(e.start)}</span>
+        </button>
+      ))}
     </div>
   )
 })
