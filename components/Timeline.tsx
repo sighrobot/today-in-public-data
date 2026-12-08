@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
 } from 'react'
 import { addDays, today } from '@/lib/adapter/dates'
@@ -30,6 +31,24 @@ const TILE_H = 32
 /** Horizontal offset between overlapping tiles; a tile is two steps wide. */
 const LANE_STEP = 52
 const MAX_LANES = 20
+/** Phones: keep the widest column to about one screen. */
+const NARROW_QUERY = '(max-width: 640px)'
+const NARROW_LANE_STEP = 44
+const NARROW_MAX_LANES = 6
+
+function subscribeNarrow(onChange: () => void) {
+  const mq = window.matchMedia(NARROW_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
+function useNarrow() {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW_QUERY).matches,
+    () => false,
+  )
+}
 /** Tiles are rendered in vertical chunks around the viewport. */
 const CHUNK = 400
 const ALL_DAY_MAX = 3
@@ -87,16 +106,20 @@ export function Timeline({
   const hours = Math.round((rangeEnd - rangeStart) / HOUR)
   const height = hours * hourHeight
 
+  const narrow = useNarrow()
+  const laneStep = narrow ? NARROW_LANE_STEP : LANE_STEP
+  const maxLanes = narrow ? NARROW_MAX_LANES : MAX_LANES
+
   // Pack each column into lanes; a busy column grows wider to fit them.
   const packs = useMemo(
     () =>
       columns.map((c) =>
-        packTiles(c.events, rangeStart, hourHeight, TILE_H, MAX_LANES),
+        packTiles(c.events, rangeStart, hourHeight, TILE_H, maxLanes),
       ),
-    [columns, rangeStart, hourHeight],
+    [columns, rangeStart, hourHeight, maxLanes],
   )
   const widths = packs.map((p) =>
-    Math.max(COL_MIN, (p.lanes + 1) * LANE_STEP + 8),
+    Math.max(COL_MIN, (p.lanes + 1) * laneStep + 8),
   )
 
   // Which part of the body is on screen, in CHUNK-sized steps so scrolling
