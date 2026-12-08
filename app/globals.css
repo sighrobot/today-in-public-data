@@ -820,13 +820,15 @@ code {
   align-items: center;
 }
 
-/* Timed events: fixed-height tiles packed into lanes. Overlapping tiles
-   shingle, so each keeps a darker edge to stay readable in a stack. */
+/* Timed events: fixed-height tiles at their real time. Overlapping tiles
+   cascade, so each keeps a darker edge to stay readable in a stack. */
 .chip.tile {
-  --lane-w: calc((100% - 8px) / var(--lanes));
+  /* Google Calendar style cascade: each overlapping tile is offset by one
+     step and is two steps wide, so it covers half of the one beside it. */
+  --step: calc((100% - 8px) / (var(--lanes) + 1));
   position: absolute;
-  left: calc(4px + var(--lane) * var(--lane-w));
-  width: calc(var(--lane-w) - 2px);
+  left: calc(4px + var(--lane) * var(--step));
+  width: calc(2 * var(--step) - 1px);
   height: var(--tile-h);
   padding: 1px 5px;
   border: 1px solid color-mix(in srgb, var(--chip-bg, var(--accent)) 70%, #000);

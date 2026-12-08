@@ -27,8 +27,9 @@ const GUTTER = 64
 const COL_MIN = 220
 /** Every timed event is a tile this tall: a line of title, a line of time. */
 const TILE_H = 32
-const LANE_MIN = 76
-const MAX_LANES = 16
+/** Horizontal offset between overlapping tiles; a tile is two steps wide. */
+const LANE_STEP = 52
+const MAX_LANES = 20
 /** Tiles are rendered in vertical chunks around the viewport. */
 const CHUNK = 400
 const ALL_DAY_MAX = 3
@@ -94,7 +95,9 @@ export function Timeline({
       ),
     [columns, rangeStart, hourHeight],
   )
-  const widths = packs.map((p) => Math.max(COL_MIN, p.lanes * LANE_MIN + 8))
+  const widths = packs.map((p) =>
+    Math.max(COL_MIN, (p.lanes + 1) * LANE_STEP + 8),
+  )
 
   // Which part of the body is on screen, in CHUNK-sized steps so scrolling
   // only re-renders when a new chunk comes into view.
@@ -146,14 +149,19 @@ export function Timeline({
 
   // Scroll to the first event (or to now) once per date.
   const scrolledFor = useRef<string | null>(null)
+  // Earliest event of the leftmost column that has any, so the first thing
+  // on screen is not an empty stretch above an off-screen column's event.
   const firstTimed = useMemo(() => {
-    let first = Infinity
-    for (const c of columns)
+    for (const c of columns) {
+      let first = Infinity
       for (const e of c.events)
         if (!e.allDay && e.start < first) first = e.start
-    return first
+      if (Number.isFinite(first)) return first
+    }
+    return Infinity
   }, [columns])
-  const anyLoaded = columns.some((c) => c.state && c.state.status !== 'loading')
+  // Wait for the leftmost column, whose first event decides where to scroll.
+  const anyLoaded = !!columns[0]?.state && columns[0].state.status !== 'loading'
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (!el || scrolledFor.current === date || !anyLoaded) return

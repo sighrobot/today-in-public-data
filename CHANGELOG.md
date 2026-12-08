@@ -2,7 +2,7 @@
 
 ## `v3.1.0` - 2026-12-08
 
-- The timeline shows every event again, as in v1. Each event is a tile at its own time, and overlapping tiles spill into lanes, so busy sources grow into wide walls. Past 16 lanes, tiles overlap like shingles instead of hiding behind a "+N" count.
+- The timeline shows every event again, as in v1. Each event is a tile at its own time. Overlapping tiles cascade like in Google Calendar: each one is offset to the right and drawn over the one before. Busy sources grow into wide walls, and past 20 lanes tiles stack like shingles instead of hiding behind a "+N" count.
 - Only the tiles near the visible part of the timeline are rendered, so walls of thousands of events stay fast.
 
 ## `v3.0.0` - 2026-12-08
