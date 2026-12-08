@@ -30,7 +30,7 @@ export function Header(p: Props) {
       <button
         className="icon-button menu-button"
         onClick={p.onMenu}
-        aria-label="Sources and calendar"
+        aria-label="Sources"
       >
         <Icon name="menu" />
       </button>

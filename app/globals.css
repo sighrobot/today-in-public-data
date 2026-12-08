@@ -357,54 +357,20 @@ code {
   display: none;
 }
 
-.calendar {
-  padding: 10px 12px 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-.calendar-head {
-  display: flex;
+.sidebar-date {
+  display: none;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
   font-weight: 600;
-  margin-bottom: 4px;
+  color: var(--ink-2);
 }
 
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
-  text-align: center;
-}
-
-.calendar-grid .weekday {
-  font-size: 11px;
-  color: var(--muted);
-  padding: 2px 0;
-}
-
-.calendar-grid .day {
-  border: 0;
-  background: none;
-  height: 28px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.calendar-grid .day:hover {
-  background: var(--bg-3);
-}
-
-.calendar-grid .day.today {
-  color: var(--now);
-  font-weight: 700;
-}
-
-.calendar-grid .day.selected {
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 700;
+.sidebar-date .date-input {
+  flex: 1;
+  margin-left: 0;
 }
 
 .sources {
@@ -1602,9 +1568,13 @@ p.errors {
     display: none;
   }
 
-  .date-input,
+  .header .date-input,
   .segmented span {
     display: none;
+  }
+
+  .sidebar-date {
+    display: flex;
   }
 
   .header-tools {

@@ -331,10 +331,9 @@ export default function App({ catalog }: { catalog: CatalogEntry[] }) {
           catalog={allCatalog}
           selected={selected}
           status={statusById}
-          onDate={(d) => {
-            goTo(d)
-            setDrawer(false)
-          }}
+          // Leave the drawer open: phone date pickers report every change
+          // while the wheels spin.
+          onDate={goTo}
           onToggle={toggleSource}
           onMove={moveSource}
           onClear={() => setSelected([])}

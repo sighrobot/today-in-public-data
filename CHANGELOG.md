@@ -9,6 +9,7 @@
   - a legend shows how many of each source's events are on the map, flags sources with no locations, and hides or shows a source
   - the map library loads only when the map is opened, and the basemap is OpenFreeMap's free Positron style
 - The interface font is now [Inter Tight](https://fonts.google.com/specimen/Inter+Tight). It's self-hosted through `next/font`, so the browser makes no request to Google.
+- Removed the month calendar from the sidebar; the date input in the header replaces it. On narrow screens, where the header has no room for it, the date input is at the top of the sources drawer.
 
 ## `v3.1.0` - 2026-12-08
 
