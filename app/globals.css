@@ -615,11 +615,8 @@ code {
 .tl-head,
 .tl-body {
   display: grid;
-  grid-template-columns: var(--gutter) repeat(
-      var(--cols),
-      minmax(var(--col-min), 1fr)
-    );
-  min-width: calc(var(--gutter) + var(--cols) * var(--col-min));
+  grid-template-columns: var(--grid);
+  min-width: var(--grid-min);
 }
 
 .tl-head {
@@ -784,14 +781,6 @@ code {
   }
 }
 
-.slot {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  display: flex;
-  gap: 2px;
-}
-
 .chip {
   flex: 1 1 0;
   min-width: 0;
@@ -829,6 +818,33 @@ code {
   background: color-mix(in srgb, var(--chip-bg, var(--accent)) 22%, var(--bg));
   color: var(--ink);
   align-items: center;
+}
+
+/* Timed events: fixed-height tiles at their real time. Overlapping tiles
+   cascade, so each keeps a darker edge to stay readable in a stack. */
+.chip.tile {
+  /* Google Calendar style cascade: each overlapping tile is offset by one
+     step and is two steps wide, so it covers half of the one beside it. */
+  --step: calc((100% - 8px) / (var(--lanes) + 1));
+  position: absolute;
+  left: calc(4px + var(--lane) * var(--step));
+  width: calc(2 * var(--step) - 1px);
+  height: var(--tile-h);
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--chip-bg, var(--accent)) 70%, #000);
+  border-radius: 3px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  justify-content: flex-start;
+}
+
+.chip.tile:hover {
+  z-index: 1;
+}
+
+.chip.tile.active {
+  z-index: 2;
+  border-color: var(--ink);
 }
 
 .chip-title,
