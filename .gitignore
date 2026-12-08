@@ -1,26 +1,15 @@
-# See https://help.github.com/ignore-files/ for more about ignoring files.
-
-# next
-.next
-
 # dependencies
 /node_modules
 
-# testing
-/coverage
-
-# production
-/build
-/dist
+# next
 /.next
+/out
+next-env.d.ts
+*.tsbuildinfo
 
 # misc
 .DS_Store
 .env
+.env*.local
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-lib/fake.json
-
-.now
+.vercel

@@ -1,6 +1,5 @@
-module.exports = {
-  trailingComma: 'es5',
-  tabWidth: 2,
+export default {
   semi: false,
   singleQuote: true,
+  trailingComma: 'all',
 }
