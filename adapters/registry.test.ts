@@ -7,10 +7,13 @@ describe('adapter registry', () => {
     expect(new Set(adapters.map((a) => a.id)).size).toBe(adapters.length)
   })
 
-  it.each(adapters.map((a) => [a.id, a] as const))('%s is valid, plain JSON', (_, adapter) => {
-    expect(validateAdapter(adapter, { allowSecrets: true })).toEqual([])
-    expect(JSON.parse(JSON.stringify(adapter))).toEqual(adapter)
-  })
+  it.each(adapters.map((a) => [a.id, a] as const))(
+    '%s is valid, plain JSON',
+    (_, adapter) => {
+      expect(validateAdapter(adapter, { allowSecrets: true })).toEqual([])
+      expect(JSON.parse(JSON.stringify(adapter))).toEqual(adapter)
+    },
+  )
 
   it('defaults to real adapters', () => {
     for (const id of DEFAULT_SOURCES) expect(adapterById[id]).toBeDefined()

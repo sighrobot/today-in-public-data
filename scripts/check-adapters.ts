@@ -38,7 +38,8 @@ if (unknown.length) {
   process.exit(1)
 }
 
-const fmt = (ms: number) => new Date(ms).toISOString().replace('T', ' ').slice(0, 16)
+const fmt = (ms: number) =>
+  new Date(ms).toISOString().replace('T', ' ').slice(0, 16)
 let failures = 0
 
 await Promise.all(
@@ -54,20 +55,32 @@ await Promise.all(
         userAgent: 'today-in-public-data adapter check',
         timeoutMs: 45_000,
       })
-      const lines = [`✔ ${id.padEnd(30)} ${String(res.total).padStart(5)} events  ${res.ms}ms via ${res.via}`]
+      const lines = [
+        `✔ ${id.padEnd(30)} ${String(res.total).padStart(5)} events  ${res.ms}ms via ${res.via}`,
+      ]
       for (const e of res.events.slice(0, show)) {
         const when = e.allDay ? 'all day         ' : fmt(e.start)
         lines.push(`    ${when}  ${e.title.slice(0, 90)}`)
-        if (show && e.fields) lines.push(`      ${e.fields.map(([k, v]) => `${k}: ${v}`).join(' | ').slice(0, 160)}`)
+        if (show && e.fields)
+          lines.push(
+            `      ${e.fields
+              .map(([k, v]) => `${k}: ${v}`)
+              .join(' | ')
+              .slice(0, 160)}`,
+          )
       }
       console.log(lines.join('\n'))
     } catch (e) {
       failures++
       const err = e as Error & { upstream?: string }
-      console.log(`✘ ${id.padEnd(30)} ${err.message}${err.upstream ? `\n    ${err.upstream}` : ''}`)
+      console.log(
+        `✘ ${id.padEnd(30)} ${err.message}${err.upstream ? `\n    ${err.upstream}` : ''}`,
+      )
     }
   }),
 )
 
-console.log(`\n${ids.length - failures}/${ids.length} adapters responded for ${date}`)
+console.log(
+  `\n${ids.length - failures}/${ids.length} adapters responded for ${date}`,
+)
 process.exit(failures ? 1 : 0)

@@ -1,12 +1,16 @@
 import type { Adapter } from '@/lib/adapter/types'
 
-const DATA_GOV_KEY = { env: 'DATA_GOV_API_KEY', signup: 'https://api.data.gov/signup/' }
+const DATA_GOV_KEY = {
+  env: 'DATA_GOV_API_KEY',
+  signup: 'https://api.data.gov/signup/',
+}
 
 export const government: Adapter[] = [
   {
     id: 'federal-register',
     name: 'Federal Register',
-    description: 'Rules, proposed rules, notices and presidential documents published that day.',
+    description:
+      'Rules, proposed rules, notices and presidential documents published that day.',
     homepage: 'https://www.federalregister.gov/developers/documentation/api/v1',
     category: 'Government & Law',
     region: 'United States',
@@ -15,7 +19,11 @@ export const government: Adapter[] = [
         'https://www.federalregister.gov/api/v1/documents.json?fields[]=document_number&fields[]=title&fields[]=type' +
         '&fields[]=abstract&fields[]=html_url&fields[]=publication_date&fields[]=agencies' +
         '&fields[]=comments_close_on&fields[]=effective_on&fields[]=significant',
-      params: { 'conditions[publication_date][is]': '{date}', per_page: 1000, order: 'oldest' },
+      params: {
+        'conditions[publication_date][is]': '{date}',
+        per_page: 1000,
+        order: 'oldest',
+      },
     },
     notes: 'Published on business days.',
     map: {
@@ -45,7 +53,8 @@ export const government: Adapter[] = [
     request: {
       url: 'https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries',
       params: {
-        $filter: "declarationDate ge '{date}T00:00:00.000Z' and declarationDate lt '{date+1}T00:00:00.000Z'",
+        $filter:
+          "declarationDate ge '{date}T00:00:00.000Z' and declarationDate lt '{date+1}T00:00:00.000Z'",
         $top: 1000,
       },
     },
@@ -53,12 +62,14 @@ export const government: Adapter[] = [
     jq: `[.DisasterDeclarationsSummaries | group_by(.disasterNumber)[] | .[0] + {areas: map(.designatedArea) | unique}]`,
     map: {
       id: '{{femaDeclarationString}}',
-      title: '{{femaDeclarationString}}: {{declarationTitle|title}} ({{state}})',
+      title:
+        '{{femaDeclarationString}}: {{declarationTitle|title}} ({{state}})',
       time: '{{declarationDate}}',
       allDay: true,
       url: 'https://www.fema.gov/disaster/{{disasterNumber}}',
       fields: {
-        Declaration: '{{declarationType|lookup:DR=Major disaster,EM=Emergency,FM=Fire management}}',
+        Declaration:
+          '{{declarationType|lookup:DR=Major disaster,EM=Emergency,FM=Fire management}}',
         Incident: '{{incidentType}}',
         'Incident began': '{{incidentBeginDate|slice:0:10}}',
         'Incident ended': '{{incidentEndDate|slice:0:10}}',
@@ -69,7 +80,8 @@ export const government: Adapter[] = [
   {
     id: 'fec-filings',
     name: 'FEC Filings',
-    description: 'Campaign finance reports received by the Federal Election Commission.',
+    description:
+      'Campaign finance reports received by the Federal Election Commission.',
     homepage: 'https://api.open.fec.gov/developers/',
     category: 'Government & Law',
     region: 'United States',
@@ -87,7 +99,8 @@ export const government: Adapter[] = [
     map: {
       items: 'results',
       id: '{{file_number}}',
-      title: '{{committee_name|caps ?? candidate_name|caps ?? committee_id|prefix:"Committee "}}: {{document_description ?? form_type}}',
+      title:
+        '{{committee_name|caps ?? candidate_name|caps ?? committee_id|prefix:"Committee "}}: {{document_description ?? form_type}}',
       time: '{{receipt_date}}',
       allDay: true,
       url: '{{pdf_url ?? html_url}}',
@@ -122,13 +135,18 @@ export const government: Adapter[] = [
       title: '{{Title}}',
       time: '{{Date}}',
       url: 'https://votes.parliament.uk/votes/commons/division/{{DivisionId}}',
-      fields: { Ayes: '{{AyeCount}}', Noes: '{{NoCount}}', Division: 'No. {{Number}}' },
+      fields: {
+        Ayes: '{{AyeCount}}',
+        Noes: '{{NoCount}}',
+        Division: 'No. {{Number}}',
+      },
     },
   },
   {
     id: 'uk-written-questions',
     name: 'UK Parliament Written Questions',
-    description: 'Written questions tabled by MPs and peers to government departments.',
+    description:
+      'Written questions tabled by MPs and peers to government departments.',
     homepage: 'https://questions-statements.parliament.uk/',
     category: 'Government & Law',
     region: 'United Kingdom',
@@ -186,7 +204,8 @@ export const health: Adapter[] = (
       Location: '{{city}}{{state|prefix:", "}}',
       Distribution: '{{distribution_pattern}}',
       Quantity: '{{product_quantity}}',
-      Initiated: '{{recall_initiation_date|slice:0:4}}-{{recall_initiation_date|slice:4:6}}-{{recall_initiation_date|slice:6:8}}',
+      Initiated:
+        '{{recall_initiation_date|slice:0:4}}-{{recall_initiation_date|slice:4:6}}-{{recall_initiation_date|slice:6:8}}',
       Recall: '{{recall_number}}',
     },
   },
@@ -196,7 +215,8 @@ health.push(
   {
     id: 'fda-device-recalls',
     name: 'FDA Medical Device Recalls',
-    description: 'Medical device recalls posted by the US Food and Drug Administration.',
+    description:
+      'Medical device recalls posted by the US Food and Drug Administration.',
     homepage: 'https://open.fda.gov/apis/device/recall/',
     category: 'Health & Safety',
     region: 'United States',
@@ -245,11 +265,15 @@ health.push(
       url: 'https://clinicaltrials.gov/study/{{protocolSection.identificationModule.nctId}}',
       body: '{{protocolSection.descriptionModule.briefSummary}}',
       fields: {
-        Status: '{{protocolSection.statusModule.overallStatus|replace:_:" "|lower|capitalize}}',
-        Conditions: '{{protocolSection.conditionsModule.conditions|join|truncate:200}}',
-        Sponsor: '{{protocolSection.sponsorCollaboratorsModule.leadSponsor.name}}',
+        Status:
+          '{{protocolSection.statusModule.overallStatus|replace:_:" "|lower|capitalize}}',
+        Conditions:
+          '{{protocolSection.conditionsModule.conditions|join|truncate:200}}',
+        Sponsor:
+          '{{protocolSection.sponsorCollaboratorsModule.leadSponsor.name}}',
         Type: '{{protocolSection.designModule.studyType|lower|capitalize}}',
-        Phase: '{{protocolSection.designModule.phases|join|replace:PHASE:"Phase "}}',
+        Phase:
+          '{{protocolSection.designModule.phases|join|replace:PHASE:"Phase "}}',
         'NCT ID': '{{protocolSection.identificationModule.nctId}}',
       },
     },

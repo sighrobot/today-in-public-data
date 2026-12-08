@@ -2,7 +2,13 @@ import { parseCsv } from './csv'
 import { addDays, dateInZone, interpolateVars, startOfDay } from './dates'
 import { getPath, render, renderString, type Scope } from './template'
 import { parseTime } from './time'
-import type { Adapter, Condition, Field, SourceEvent, SourceResult } from './types'
+import type {
+  Adapter,
+  Condition,
+  Field,
+  SourceEvent,
+  SourceResult,
+} from './types'
 
 export const DEFAULT_JQP_URL = 'https://jqp.vercel.app/api/v0'
 export const DEFAULT_LIMIT = 2000
@@ -44,7 +50,9 @@ export function buildUrls(
     timeZone: adapter.timezone,
     secret: redact ? () => '•••' : secret,
   }
-  const urls = Array.isArray(adapter.request.url) ? adapter.request.url : [adapter.request.url]
+  const urls = Array.isArray(adapter.request.url)
+    ? adapter.request.url
+    : [adapter.request.url]
   return urls.map((raw) => {
     const url = new URL(interpolateVars(raw, ctx))
     for (const [k, v] of Object.entries(adapter.request.params ?? {})) {
@@ -69,22 +77,32 @@ export function jqWithDate(filter: string, date: string) {
   return `${JSON.stringify(date)} as $date | ${filter}`
 }
 
-export function jqpRequestUrl(jqpUrl: string, upstream: string | string[], filter: string) {
+export function jqpRequestUrl(
+  jqpUrl: string,
+  upstream: string | string[],
+  filter: string,
+) {
   const u = new URL(jqpUrl)
-  for (const url of Array.isArray(upstream) ? upstream : [upstream]) u.searchParams.append('url', url)
+  for (const url of Array.isArray(upstream) ? upstream : [upstream])
+    u.searchParams.append('url', url)
   u.searchParams.set('jq', filter)
   return u.toString()
 }
 
 function parseBody(text: string, format: 'json' | 'csv' | undefined): unknown {
   const trimmed = text.trimStart()
-  if (format === 'csv' && !(trimmed.startsWith('[') || trimmed.startsWith('{'))) {
+  if (
+    format === 'csv' &&
+    !(trimmed.startsWith('[') || trimmed.startsWith('{'))
+  ) {
     return parseCsv(text)
   }
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error(`response is not valid JSON (starts with ${JSON.stringify(trimmed.slice(0, 40))})`)
+    throw new Error(
+      `response is not valid JSON (starts with ${JSON.stringify(trimmed.slice(0, 40))})`,
+    )
   }
 }
 
@@ -93,7 +111,10 @@ export async function fetchSource(adapter: Adapter, opts: RunOptions) {
   const shown = buildUrls(adapter, opts.date, opts.secret, true).join(' ')
   const viaJqp = Boolean(adapter.jq) || Boolean(opts.alwaysViaJqp)
   if (upstreams.length > 1 && !adapter.jq) {
-    throw new AdapterError('several request URLs need a jq filter to combine them', shown)
+    throw new AdapterError(
+      'several request URLs need a jq filter to combine them',
+      shown,
+    )
   }
   const requestUrl = viaJqp
     ? jqpRequestUrl(
@@ -131,15 +152,24 @@ export async function fetchSource(adapter: Adapter, opts: RunOptions) {
     let detail = ''
     try {
       const body = JSON.parse(text)
-      detail = body?.error ? `: ${typeof body.error === 'string' ? body.error : JSON.stringify(body.error)}` : ''
+      detail = body?.error
+        ? `: ${typeof body.error === 'string' ? body.error : JSON.stringify(body.error)}`
+        : ''
     } catch {
       /* not JSON */
     }
-    throw new AdapterError(`${viaJqp ? 'jqp' : 'source'} responded ${res.status}${detail}`, shown)
+    throw new AdapterError(
+      `${viaJqp ? 'jqp' : 'source'} responded ${res.status}${detail}`,
+      shown,
+    )
   }
 
   try {
-    return { data: parseBody(text, viaJqp ? 'json' : adapter.request.format), upstream: shown, viaJqp }
+    return {
+      data: parseBody(text, viaJqp ? 'json' : adapter.request.format),
+      upstream: shown,
+      viaJqp,
+    }
   } catch (e) {
     throw new AdapterError((e as Error).message, shown)
   }
@@ -149,11 +179,20 @@ function passes(cond: Condition, scope: Scope): boolean {
   const v = render(cond.value, scope)
   const empty = v === undefined || v === null || v === ''
   if (cond.exists !== undefined && cond.exists === empty) return false
-  if (cond.equals !== undefined && String(v) !== String(cond.equals)) return false
+  if (cond.equals !== undefined && String(v) !== String(cond.equals))
+    return false
   if (cond.in && !cond.in.map(String).includes(String(v))) return false
   if (cond.notIn && cond.notIn.map(String).includes(String(v))) return false
-  if (cond.matches !== undefined && !new RegExp(cond.matches, 'i').test(String(v ?? ''))) return false
-  if (cond.notMatches !== undefined && new RegExp(cond.notMatches, 'i').test(String(v ?? ''))) return false
+  if (
+    cond.matches !== undefined &&
+    !new RegExp(cond.matches, 'i').test(String(v ?? ''))
+  )
+    return false
+  if (
+    cond.notMatches !== undefined &&
+    new RegExp(cond.notMatches, 'i').test(String(v ?? ''))
+  )
+    return false
   return true
 }
 
@@ -162,7 +201,8 @@ const utcMidnight = (date: string) => {
   return Date.UTC(y, m - 1, d)
 }
 
-const safeUrl =(u: string | undefined) => (u && /^https?:\/\//i.test(u) ? u : undefined)
+const safeUrl = (u: string | undefined) =>
+  u && /^https?:\/\//i.test(u) ? u : undefined
 
 export interface MapResult {
   events: SourceEvent[]
@@ -171,10 +211,16 @@ export interface MapResult {
 }
 
 /** Apply an adapter's `map` to a (possibly jq-transformed) response. */
-export function mapResponse(adapter: Adapter, data: unknown, date: string): MapResult {
+export function mapResponse(
+  adapter: Adapter,
+  data: unknown,
+  date: string,
+): MapResult {
   const { map } = adapter
   const tz = adapter.timezone ?? 'UTC'
-  const itemsPath = map.items ? interpolateVars(map.items, { date, timeZone: tz }) : ''
+  const itemsPath = map.items
+    ? interpolateVars(map.items, { date, timeZone: tz })
+    : ''
   let items = getPath(data, itemsPath)
   if (items == null) items = []
   if (!Array.isArray(items)) {
@@ -215,7 +261,11 @@ export function mapResponse(adapter: Adapter, data: unknown, date: string): MapR
     const n = seen.get(baseId) ?? 0
     seen.set(baseId, n + 1)
 
-    const event: SourceEvent = { id: n ? `${baseId}~${n}` : baseId, title, start }
+    const event: SourceEvent = {
+      id: n ? `${baseId}~${n}` : baseId,
+      title,
+      start,
+    }
     if (allDay) event.allDay = true
     if (map.end && !allDay) {
       const end = parseTime(render(map.end, scope), tz)
@@ -226,7 +276,9 @@ export function mapResponse(adapter: Adapter, data: unknown, date: string): MapR
     const image = safeUrl(renderString(map.image, scope))
     if (image) event.image = image
     const body = renderString(map.body, scope)
-    if (body) event.body = body.length > MAX_BODY ? body.slice(0, MAX_BODY - 1) + '…' : body
+    if (body)
+      event.body =
+        body.length > MAX_BODY ? body.slice(0, MAX_BODY - 1) + '…' : body
     if (map.fields) {
       const fields: Field[] = []
       for (const [label, tpl] of Object.entries(map.fields)) {
@@ -251,7 +303,11 @@ export function mapResponse(adapter: Adapter, data: unknown, date: string): MapR
     events.push(event)
   }
 
-  events.sort((a, b) => Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) || a.start - b.start)
+  events.sort(
+    (a, b) =>
+      Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) ||
+      a.start - b.start,
+  )
   const limit = adapter.limit ?? DEFAULT_LIMIT
   return {
     events: events.slice(0, limit),
@@ -260,7 +316,10 @@ export function mapResponse(adapter: Adapter, data: unknown, date: string): MapR
   }
 }
 
-export async function runAdapter(adapter: Adapter, opts: RunOptions): Promise<SourceResult> {
+export async function runAdapter(
+  adapter: Adapter,
+  opts: RunOptions,
+): Promise<SourceResult> {
   const t0 = Date.now()
   const { data, upstream, viaJqp } = await fetchSource(adapter, opts)
   let mapped: MapResult

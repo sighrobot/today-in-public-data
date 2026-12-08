@@ -1,17 +1,230 @@
-# Today in Public Data [![GitHub release](https://img.shields.io/github/release/sighrobot/today-in-public-data.svg?style=flat-square)](https://github.com/sighrobot/today-in-public-data)
+# Today in Public Data
 
-**Find out what's happening in public data on any day in the past, present, or future.**
+**What's happening in public data on any day: past, present or future.**
 
-See it live: [https://publicdata.today/](https://publicdata.today/)
+See it live: [publicdata.today](https://publicdata.today/)
 
-## Local development
+Today in Public Data is a collection of **adapters**, one per public data source. Each adapter turns that day's records from the source into calendar events. Pick a day and a few sources, then read them side by side on a timeline or in a list.
 
-After you `npm install`, you can run the dev server via `npm run dev`. To run in production mode, use `npm start`.
+## Adapters
 
-The app will be served on `localhost:3000`
+An adapter is plain JSON: no code, no functions. That means it can be stored, shared, served from [`/api/adapters`](https://publicdata.today/api/adapters) and pasted into the app (**Add your own source**). An adapter has three parts:
 
-## *From original README*
+1. **`request`**: where to fetch from. Date variables fill in the day.
+2. **`jq`** (optional): a jq filter that reshapes the response first. It runs through [jqp](https://github.com/sighrobot/jqp).
+3. **`map`**: item templates that pick each event's title, time, link and details out of the response.
 
-This project was bootstrapped with [Create Next App](https://github.com/segmentio/create-next-app).
+```json
+{
+  "id": "usgs-earthquakes",
+  "name": "USGS Earthquakes",
+  "description": "Every earthquake in the USGS ComCat catalog, worldwide.",
+  "homepage": "https://earthquake.usgs.gov/fdsnws/event/1/",
+  "category": "Earth & Space",
+  "region": "Global",
+  "request": {
+    "url": "https://earthquake.usgs.gov/fdsnws/event/1/query",
+    "params": {
+      "format": "geojson",
+      "starttime": "{date}",
+      "endtime": "{date+1}"
+    }
+  },
+  "map": {
+    "items": "features",
+    "id": "{{id}}",
+    "title": "{{properties.title}}",
+    "time": "{{properties.time}}",
+    "url": "{{properties.url}}",
+    "fields": {
+      "Magnitude": "{{properties.mag|fixed:1}} {{properties.magType}}",
+      "Depth": "{{geometry.coordinates.2|fixed:1|suffix:\" km\"}}"
+    },
+    "lat": "{{geometry.coordinates.1}}",
+    "lon": "{{geometry.coordinates.0}}"
+  }
+}
+```
 
-Find the most recent version of this guide at [here](https://github.com/segmentio/create-next-app/blob/master/lib/templates/default/README.md). And check out [Next.js repo](https://github.com/zeit/next.js) for the most up-to-date info.
+The full schema, with comments, is in [`lib/adapter/types.ts`](lib/adapter/types.ts).
+
+### Date variables (single braces)
+
+Date variables work in `request.url`, `request.params` and `map.items`. The day is read in the adapter's `timezone` (default UTC).
+
+| Variable                                 | Result for 2026-12-08                                                                        |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `{date}`                                 | `2026-12-08`                                                                                 |
+| `{date+1}`, `{date-7}`                   | `2026-12-09`, `2026-12-01`                                                                   |
+| `{date:YYYYMMDD}`, `{date:MMMM D}`       | `20261208`, `December 8`                                                                     |
+| `{date:unix}`, `{date:ms}`, `{date:iso}` | midnight in the adapter's timezone, as epoch seconds, epoch milliseconds or an ISO timestamp |
+| `{secret:NAME\|DEFAULT}`                 | a server-side environment variable, with an optional fallback (built-in adapters only)       |
+
+Format tokens: `YYYY YY MMMM MMM MM M DD D`.
+
+### Item templates (double braces)
+
+Item templates work in every `map` field.
+
+- `{{properties.title}}`: a path into the item. `a.0.b` and `a[0].b` mean the same thing.
+- `$` is the item itself, `^` is the whole response and `@date` is the requested day.
+- A template that is exactly one placeholder returns the raw value, so numbers stay numbers and arrays stay arrays. Anything else becomes a string.
+- `{{a ?? b ?? c}}` takes the first alternative that isn't empty. Filters apply to each alternative separately: `{{a|caps ?? b|caps}}`.
+- `{{value|filter:arg:arg}}` runs filters from left to right. Quote any argument that contains spaces or colons: `{{x|replace:_:" "}}`.
+
+| Filters |                                                                                                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Numbers | `number[:digits]` `round` `fixed:digits` `mul:x` `div:x` `add:x` `abs`                                                                                                                                                                           |
+| Text    | `upper` `lower` `title` `caps` (title-case only when ALL CAPS) `capitalize` `trim` `text` (strip HTML, collapse whitespace) `truncate:n` `slice:start:end` `pad:width` `replace:from:to` `before:sep` `after:sep` `prefix:p` `suffix:s` `encode` |
+| Values  | `default:x` `yesno[:yes:no]` `lookup:key=label,key=label` (also maps arrays) `json`                                                                                                                                                              |
+| Lists   | `join[:sep]` `pluck:key` `first` `last` `count`                                                                                                                                                                                                  |
+
+`map.where` keeps only the items that pass every condition: `{ "value": "{{status}}", "equals" | "in" | "notIn" | "matches" | "notMatches" | "exists": … }`.
+
+`map.time` accepts:
+
+- epoch seconds or milliseconds
+- ISO 8601 with or without an offset (without one, the time is read in the adapter's timezone)
+- `YYYY-MM-DD` or `YYYYMMDD`, which make an all-day event
+- a few other common formats
+
+By default, events outside the requested day are dropped. Set `"window": "none"` to keep everything the source returns, for example in "on this day" feeds.
+
+### When to use jq
+
+Most sources only need `request` and `map`. Add `jq` when the response needs reshaping that a mapping can't do, for example:
+
+- zipping a column list with rows of values
+- grouping or deduplicating records
+- merging several URLs (`request.url` may be a list when `jq` is set)
+- computing values
+
+The requested day is available to the filter as `$date`. An adapter with `jq` is fetched through jqp (`JQP_URL`, by default `https://jqp.vercel.app/api/v0`), so its definition stays serializable.
+
+Custom adapters that you add in the app are validated, saved in your browser only and always run through jqp. They may not use secrets.
+
+## How it runs
+
+- `GET /api/events/:id?date=YYYY-MM-DD` runs one adapter for one day.
+  - It fetches the source directly when there is no `jq`, and through jqp when there is.
+  - Responses are cached on the CDN: for a day when the date is more than a week old, otherwise for ten minutes.
+  - Identical requests in flight are shared.
+- `GET /api/adapters` and `GET /api/adapters/:id` serve the definitions.
+- The app loads each source on its own and caches it per day. It also prefetches the neighbouring days when you hover the arrows.
+- The app keeps its state in the URL (`?date=2026-12-08&s=usgs-earthquakes,federal-register&view=list`) and remembers your sources between visits.
+
+Keyboard shortcuts:
+
+| Key       | Action                                 |
+| --------- | -------------------------------------- |
+| `←` / `→` | previous / next day                    |
+| `t`       | today                                  |
+| `v`       | switch between timeline and list       |
+| `/`       | filter events                          |
+| `+` / `-` | zoom the timeline                      |
+| `j` / `k` | next / previous event in the inspector |
+| `Esc`     | close                                  |
+
+## Development
+
+```sh
+npm install
+cp .env.example .env.local   # optional
+npm run dev                  # http://localhost:3000
+```
+
+| Script                                                                        |                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm test`                                                                    | engine and registry tests                                          |
+| `npm run typecheck`                                                           | TypeScript                                                         |
+| `npm run check-adapters -- [ids…] [--date YYYY-MM-DD] [--show N] [--via-jqp]` | run adapters against the live sources and print counts and samples |
+| `npm run export-adapters -- [file] [--markdown]`                              | print every adapter as JSON, or this README's table                |
+| `npx tsx scripts/probe.ts '<url>' '<jq>'`                                     | try a jq filter on a URL through jqp                               |
+
+Environment variables (all optional):
+
+| Variable                |                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATA_GOV_API_KEY`      | an [api.data.gov key](https://api.data.gov/signup/) for adapters that use one. Without it they fall back to `DEMO_KEY`, which has a low rate limit. |
+| `JQP_URL`               | where jq filters run                                                                                                                                |
+| `TIPD_ALWAYS_VIA_JQP=1` | send every request through jqp, for networks that can reach jqp but not the sources                                                                 |
+
+### Adding a source
+
+1. Find an API that can filter by date, or that is small enough to filter afterwards.
+2. Add an adapter to the matching file in [`adapters/`](adapters/). Socrata portals have a helper in `adapters/socrata.ts`.
+3. Run `npm run check-adapters -- your-id --date <a day with data>` and `npm test`.
+
+## Sources
+
+| Source                                                                                                          | Category           | Region         | Notes                   |
+| --------------------------------------------------------------------------------------------------------------- | ------------------ | -------------- | ----------------------- |
+| [USGS Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) `usgs-earthquakes`                              | Earth & Space      | Global         |                         |
+| [EMSC Earthquakes](https://www.seismicportal.eu/fdsn-wsevent.html) `emsc-earthquakes`                           | Earth & Space      | Global         |                         |
+| [Asteroid Close Approaches](https://ssd-api.jpl.nasa.gov/doc/cad.html) `jpl-close-approaches`                   | Earth & Space      | Space          |                         |
+| [Fireballs](https://ssd-api.jpl.nasa.gov/doc/fireball.html) `jpl-fireballs`                                     | Earth & Space      | Global         | jq                      |
+| [NASA Natural Events (EONET)](https://eonet.gsfc.nasa.gov/) `nasa-eonet`                                        | Earth & Space      | Global         | jq                      |
+| [Rocket Launches](https://thespacedevs.com/llapi) `rocket-launches`                                             | Earth & Space      | Global         |                         |
+| [Moon Phases](https://aa.usno.navy.mil/data/api) `moon-phases`                                                  | Earth & Space      | Global         |                         |
+| [Sunrise, Sunset & Moon (NYC)](https://aa.usno.navy.mil/data/api) `sun-moon-nyc`                                | Earth & Space      | New York City  | jq                      |
+| [Tides at The Battery (NYC)](https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8518750) `nyc-tides` | Earth & Space      | New York City  |                         |
+| [Severe Storm Reports](https://www.spc.noaa.gov/climo/reports/) `spc-storm-reports`                             | Earth & Space      | United States  | jq                      |
+| [iNaturalist Observations](https://www.inaturalist.org/observations) `inaturalist`                              | Earth & Space      | Global         |                         |
+| [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1) `federal-register`          | Government & Law   | United States  |                         |
+| [FEMA Disaster Declarations](https://www.fema.gov/about/openfema/data-sets) `fema-declarations`                 | Government & Law   | United States  | jq                      |
+| [FEC Filings](https://api.open.fec.gov/developers/) `fec-filings`                                               | Government & Law   | United States  | key: `DATA_GOV_API_KEY` |
+| [UK House of Commons Votes](https://commonsvotes-api.parliament.uk/swagger/ui/index) `uk-commons-divisions`     | Government & Law   | United Kingdom |                         |
+| [UK Parliament Written Questions](https://questions-statements.parliament.uk/) `uk-written-questions`           | Government & Law   | United Kingdom |                         |
+| [FDA Food Recalls](https://open.fda.gov/apis/food/enforcement/) `fda-food-recalls`                              | Health & Safety    | United States  |                         |
+| [FDA Drug Recalls](https://open.fda.gov/apis/drug/enforcement/) `fda-drug-recalls`                              | Health & Safety    | United States  |                         |
+| [FDA Medical Device Recalls](https://open.fda.gov/apis/device/recall/) `fda-device-recalls`                     | Health & Safety    | United States  |                         |
+| [New Clinical Trials](https://clinicaltrials.gov/data-api/api) `clinical-trials`                                | Science & Research | Global         |                         |
+| [NYC Motor Vehicle Collisions](https://data.cityofnewyork.us/d/h9gi-nx95) `nyc-collisions`                      | Health & Safety    | New York City  |                         |
+| [NYPD Shooting Incidents](https://data.cityofnewyork.us/d/5ucz-vwe8) `nyc-shootings`                            | Health & Safety    | New York City  |                         |
+| [NYC Restaurant Inspections](https://data.cityofnewyork.us/d/43nn-pn8j) `nyc-restaurant-inspections`            | Health & Safety    | New York City  |                         |
+| [Chicago Crimes](https://data.cityofchicago.org/d/ijzp-q8t2) `chicago-crimes`                                   | Health & Safety    | Chicago        |                         |
+| [San Francisco Police Incidents](https://data.sfgov.org/d/wg3w-h783) `sf-police-incidents`                      | Health & Safety    | San Francisco  |                         |
+| [San Francisco Fire Calls](https://data.sfgov.org/d/nuek-vuh3) `sf-fire-calls`                                  | Health & Safety    | San Francisco  |                         |
+| [Seattle Fire 911 Calls](https://data.seattle.gov/d/kzjm-xkqj) `seattle-fire-911`                               | Health & Safety    | Seattle        |                         |
+| [Dallas Police Incidents](https://www.dallasopendata.com/d/qv6i-rri7) `dallas-police-incidents`                 | Health & Safety    | Dallas         |                         |
+| [NYC 311: Police Department](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-nypd`                          | Cities             | New York City  |                         |
+| [NYC 311: Housing Preservation & Development](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-hpd`          | Cities             | New York City  |                         |
+| [NYC 311: Sanitation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dsny`                                 | Cities             | New York City  |                         |
+| [NYC 311: Transportation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dot`                              | Cities             | New York City  |                         |
+| [NYC 311: Environmental Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dep`                    | Cities             | New York City  |                         |
+| [NYC 311: Health & Mental Hygiene](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dohmh`                   | Cities             | New York City  |                         |
+| [NYC 311: Parks & Recreation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dpr`                          | Cities             | New York City  |                         |
+| [NYC 311: Buildings](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dob`                                   | Cities             | New York City  |                         |
+| [NYC 311: Homeless Services](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dhs`                           | Cities             | New York City  |                         |
+| [NYC 311: Taxi & Limousine Commission](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-tlc`                 | Cities             | New York City  |                         |
+| [NYC 311: Consumer & Worker Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dcwp`               | Cities             | New York City  |                         |
+| [NYC 311: Economic Development Corp.](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-edc`                  | Cities             | New York City  |                         |
+| [NYC 311: Education](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-doe`                                   | Cities             | New York City  |                         |
+| [NYC Permitted Events](https://data.cityofnewyork.us/d/tvpp-9vvx) `nyc-permitted-events`                        | Cities             | New York City  |                         |
+| [Chicago 311](https://data.cityofchicago.org/d/v6vf-nfxy) `chicago-311`                                         | Cities             | Chicago        |                         |
+| [San Francisco 311](https://data.sfgov.org/d/vw6y-z8j6) `sf-311`                                                | Cities             | San Francisco  |                         |
+| [Austin 311](https://data.austintexas.gov/d/xwdj-i9he) `austin-311`                                             | Cities             | Austin         |                         |
+| [New Orleans 311](https://data.nola.gov/d/2jgv-pqrq) `new-orleans-311`                                          | Cities             | New Orleans    |                         |
+| [On This Day: Events](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-events`        | Culture & Media    | Global         |                         |
+| [On This Day: Births](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-births`        | Culture & Media    | Global         |                         |
+| [On This Day: Deaths](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-deaths`        | Culture & Media    | Global         |                         |
+| [Most-Read Wikipedia Articles](https://wikimedia.org/api/rest_v1/#/Pageviews%20data) `wikipedia-most-read`      | Culture & Media    | Global         |                         |
+| [Public Holidays](https://date.nager.at/) `public-holidays`                                                     | Culture & Media    | Global         | jq                      |
+| [Holidays & Observances](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-holidays`   | Culture & Media    | Global         |                         |
+| [Hacker News Front Page](https://hn.algolia.com/api) `hacker-news`                                              | Culture & Media    | Global         |                         |
+| [SEC 8-K Filings](https://efts.sec.gov/LATEST/search-index?q=&forms=8-K) `sec-8k-filings`                       | Economy            | United States  |                         |
+| [US Public Debt](https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/) `us-debt`                         | Economy            | United States  |                         |
+| [MLB Games](https://statsapi.mlb.com/) `mlb`                                                                    | Sports             | North America  |                         |
+| [NHL Games](https://www.nhl.com/schedule) `nhl`                                                                 | Sports             | North America  |                         |
+| [NBA Games](https://www.espn.com/nba/schedule) `nba`                                                            | Sports             | North America  |                         |
+| [WNBA Games](https://www.espn.com/wnba/schedule) `wnba`                                                         | Sports             | North America  |                         |
+| [NFL Games](https://www.espn.com/nfl/schedule) `nfl`                                                            | Sports             | North America  |                         |
+| [Premier League](https://www.espn.com/eng.1/schedule) `premier-league`                                          | Sports             | Global         |                         |
+| [UEFA Champions League](https://www.espn.com/uefa.champions/schedule) `champions-league`                        | Sports             | Global         |                         |
+| [MLS](https://www.espn.com/usa.1/schedule) `mls`                                                                | Sports             | Global         |                         |
+
+Data belongs to its publishers. Each source links to its terms and documentation.
+
+## License
+
+MIT

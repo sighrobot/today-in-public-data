@@ -24,7 +24,8 @@ const MONTHS: Record<string, number> = {
 
 const ISO_RE =
   /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?)?\s*(Z|UTC|GMT|[+-]\d{2}(?::?\d{2})?)?$/i
-const JPL_RE = /^(\d{4})-([A-Za-z]{3})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
+const JPL_RE =
+  /^(\d{4})-([A-Za-z]{3})-(\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
 const US_RE =
   /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?)?$/i
 
@@ -53,7 +54,9 @@ function wallClock(
     if (z !== 'Z' && z !== 'UTC' && z !== 'GMT') {
       const sign = z[0] === '-' ? -1 : 1
       const digits = z.slice(1).replace(':', '')
-      offsetMin = sign * (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2, 4) || 0))
+      offsetMin =
+        sign *
+        (Number(digits.slice(0, 2)) * 60 + Number(digits.slice(2, 4) || 0))
     }
     return { ms: Date.UTC(y, m - 1, d, h, mi, s, msPart) - offsetMin * 60_000 }
   }
@@ -67,7 +70,10 @@ function wallClock(
 export function parseTime(value: unknown, timeZone = 'UTC'): ParsedTime | null {
   if (value === null || value === undefined || value === '') return null
 
-  if (typeof value === 'number' || (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value))) {
+  if (
+    typeof value === 'number' ||
+    (typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value))
+  ) {
     const str = String(value)
     if (/^(1[6-9]|2[01])\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(str)) {
       return dateOnly(+str.slice(0, 4), +str.slice(4, 6), +str.slice(6, 8))
@@ -93,7 +99,17 @@ export function parseTime(value: unknown, timeZone = 'UTC'): ParsedTime | null {
     const mo = MONTHS[m[2].toLowerCase()]
     if (!mo) return null
     if (m[4] === undefined) return dateOnly(+m[1], mo, +m[3])
-    return wallClock(+m[1], mo, +m[3], +m[4], +m[5], +(m[6] ?? 0), undefined, undefined, timeZone)
+    return wallClock(
+      +m[1],
+      mo,
+      +m[3],
+      +m[4],
+      +m[5],
+      +(m[6] ?? 0),
+      undefined,
+      undefined,
+      timeZone,
+    )
   }
 
   m = US_RE.exec(s)
@@ -102,7 +118,17 @@ export function parseTime(value: unknown, timeZone = 'UTC'): ParsedTime | null {
     if (h === undefined) return dateOnly(+y, +mo, +d)
     let hour = +h % (ampm ? 12 : 24)
     if (ampm?.toUpperCase() === 'PM') hour += 12
-    return wallClock(+y, +mo, +d, hour, +mi, +(sec ?? 0), undefined, undefined, timeZone)
+    return wallClock(
+      +y,
+      +mo,
+      +d,
+      hour,
+      +mi,
+      +(sec ?? 0),
+      undefined,
+      undefined,
+      timeZone,
+    )
   }
 
   // RFC 2822 and friends. Only trust it when the string names a zone.

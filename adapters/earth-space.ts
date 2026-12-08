@@ -10,7 +10,12 @@ export const earthSpace: Adapter[] = [
     region: 'Global',
     request: {
       url: 'https://earthquake.usgs.gov/fdsnws/event/1/query',
-      params: { format: 'geojson', starttime: '{date}', endtime: '{date+1}', orderby: 'time-asc' },
+      params: {
+        format: 'geojson',
+        starttime: '{date}',
+        endtime: '{date+1}',
+        orderby: 'time-asc',
+      },
     },
     map: {
       items: 'features',
@@ -34,13 +39,20 @@ export const earthSpace: Adapter[] = [
   {
     id: 'emsc-earthquakes',
     name: 'EMSC Earthquakes',
-    description: 'Earthquakes reported to the European-Mediterranean Seismological Centre.',
+    description:
+      'Earthquakes reported to the European-Mediterranean Seismological Centre.',
     homepage: 'https://www.seismicportal.eu/fdsn-wsevent.html',
     category: 'Earth & Space',
     region: 'Global',
     request: {
       url: 'https://www.seismicportal.eu/fdsnws/event/1/query',
-      params: { format: 'json', start: '{date}', end: '{date+1}', limit: 2000, orderby: 'time-asc' },
+      params: {
+        format: 'json',
+        start: '{date}',
+        end: '{date+1}',
+        limit: 2000,
+        orderby: 'time-asc',
+      },
     },
     map: {
       items: 'features',
@@ -61,20 +73,27 @@ export const earthSpace: Adapter[] = [
   {
     id: 'jpl-close-approaches',
     name: 'Asteroid Close Approaches',
-    description: 'Asteroids and comets passing within 0.2 au of Earth, from NASA/JPL.',
+    description:
+      'Asteroids and comets passing within 0.2 au of Earth, from NASA/JPL.',
     homepage: 'https://ssd-api.jpl.nasa.gov/doc/cad.html',
     category: 'Earth & Space',
     region: 'Space',
     request: {
       url: 'https://ssd-api.jpl.nasa.gov/cad.api',
-      params: { 'date-min': '{date}', 'date-max': '{date+1}', 'dist-max': '0.2', sort: 'date' },
+      params: {
+        'date-min': '{date}',
+        'date-max': '{date+1}',
+        'dist-max': '0.2',
+        sort: 'date',
+      },
     },
     // Rows are arrays in the order of the response's `fields`: des, orbit_id,
     // jd, cd, dist, dist_min, dist_max, v_rel, v_inf, t_sigma_f, h.
     map: {
       items: 'data',
       id: '{{0}}',
-      title: '{{0}} passes {{4|mul:389.17|number:1}} lunar distances from Earth',
+      title:
+        '{{0}} passes {{4|mul:389.17|number:1}} lunar distances from Earth',
       time: '{{3}}',
       url: 'https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr={{0|encode}}',
       fields: {
@@ -88,7 +107,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'jpl-fireballs',
     name: 'Fireballs',
-    description: 'Bright meteors detected by US government sensors, from NASA/JPL.',
+    description:
+      'Bright meteors detected by US government sensors, from NASA/JPL.',
     homepage: 'https://ssd-api.jpl.nasa.gov/doc/fireball.html',
     category: 'Earth & Space',
     region: 'Global',
@@ -117,7 +137,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'nasa-eonet',
     name: 'NASA Natural Events (EONET)',
-    description: 'Wildfires, storms, volcanoes, icebergs and other natural events tracked by NASA.',
+    description:
+      'Wildfires, storms, volcanoes, icebergs and other natural events tracked by NASA.',
     homepage: 'https://eonet.gsfc.nasa.gov/',
     category: 'Earth & Space',
     region: 'Global',
@@ -139,7 +160,11 @@ export const earthSpace: Adapter[] = [
       title: '{{title}}',
       time: '{{time}}',
       url: '{{link}}',
-      fields: { Category: '{{category}}', Magnitude: '{{magnitude}}', Closed: '{{closed|slice:0:10}}' },
+      fields: {
+        Category: '{{category}}',
+        Magnitude: '{{magnitude}}',
+        Closed: '{{closed|slice:0:10}}',
+      },
       lat: '{{lat}}',
       lon: '{{lon}}',
     },
@@ -147,7 +172,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'rocket-launches',
     name: 'Rocket Launches',
-    description: 'Orbital launches worldwide, from The Space Devs’ Launch Library 2.',
+    description:
+      'Orbital launches worldwide, from The Space Devs’ Launch Library 2.',
     homepage: 'https://thespacedevs.com/llapi',
     category: 'Earth & Space',
     region: 'Global',
@@ -186,7 +212,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'moon-phases',
     name: 'Moon Phases',
-    description: 'New, first quarter, full and last quarter moons, from the US Naval Observatory.',
+    description:
+      'New, first quarter, full and last quarter moons, from the US Naval Observatory.',
     homepage: 'https://aa.usno.navy.mil/data/api',
     category: 'Earth & Space',
     region: 'Global',
@@ -204,7 +231,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'sun-moon-nyc',
     name: 'Sunrise, Sunset & Moon (NYC)',
-    description: 'Twilight, sun and moon rise, transit and set times over New York City.',
+    description:
+      'Twilight, sun and moon rise, transit and set times over New York City.',
     homepage: 'https://aa.usno.navy.mil/data/api',
     category: 'Earth & Space',
     region: 'New York City',
@@ -228,14 +256,19 @@ export const earthSpace: Adapter[] = [
       title: '{{title}}',
       time: '{{@date}}T{{time}}Z',
       url: 'https://aa.usno.navy.mil/data/RS_OneDay',
-      fields: { 'Moon phase': '{{phase}}', 'Moon illuminated': '{{illumination}}' },
+      fields: {
+        'Moon phase': '{{phase}}',
+        'Moon illuminated': '{{illumination}}',
+      },
     },
   },
   {
     id: 'nyc-tides',
     name: 'Tides at The Battery (NYC)',
-    description: 'Predicted high and low tides at NOAA station 8518750, The Battery.',
-    homepage: 'https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8518750',
+    description:
+      'Predicted high and low tides at NOAA station 8518750, The Battery.',
+    homepage:
+      'https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8518750',
     category: 'Earth & Space',
     region: 'New York City',
     request: {
@@ -266,7 +299,8 @@ export const earthSpace: Adapter[] = [
   {
     id: 'spc-storm-reports',
     name: 'Severe Storm Reports',
-    description: 'Tornado, hail and damaging wind reports from NOAA’s Storm Prediction Center.',
+    description:
+      'Tornado, hail and damaging wind reports from NOAA’s Storm Prediction Center.',
     homepage: 'https://www.spc.noaa.gov/climo/reports/',
     category: 'Earth & Space',
     region: 'United States',
@@ -290,14 +324,21 @@ export const earthSpace: Adapter[] = [
           time: ((if (.Time | tonumber) < 1200 then $next else $date end) + "T" + .Time[0:2] + ":" + .Time[2:4] + ":00Z"),
           link: "https://www.spc.noaa.gov/climo/reports/\\($yymmdd)_rpts.html"})`,
     window: 'none',
-    notes: 'Reports run from 12:00 UTC on this date to 12:00 UTC the next. Preliminary data.',
+    notes:
+      'Reports run from 12:00 UTC on this date to 12:00 UTC the next. Preliminary data.',
     map: {
       id: '{{kind}}-{{Time}}-{{Lat}}-{{Lon}}',
-      title: '{{kind}}{{magnitude|prefix:" ("|suffix:")"}}: {{Location}}, {{State}}',
+      title:
+        '{{kind}}{{magnitude|prefix:" ("|suffix:")"}}: {{Location}}, {{State}}',
       time: '{{time}}',
       url: '{{link}}',
       body: '{{Comments}}',
-      fields: { Hazard: '{{kind}}', Magnitude: '{{magnitude}}', County: '{{County}}', State: '{{State}}' },
+      fields: {
+        Hazard: '{{kind}}',
+        Magnitude: '{{magnitude}}',
+        County: '{{County}}',
+        State: '{{State}}',
+      },
       lat: '{{Lat}}',
       lon: '{{Lon}}',
     },
@@ -325,7 +366,8 @@ export const earthSpace: Adapter[] = [
     map: {
       items: 'results',
       id: '{{id}}',
-      title: '{{taxon.preferred_common_name ?? taxon.name ?? species_guess|capitalize}}',
+      title:
+        '{{taxon.preferred_common_name ?? taxon.name ?? species_guess|capitalize}}',
       time: '{{time_observed_at ?? observed_on}}',
       url: '{{uri}}',
       image: '{{photos.0.url|replace:square:medium}}',

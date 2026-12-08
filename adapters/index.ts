@@ -16,14 +16,8 @@ export const adapters: Adapter[] = [
   ...sports,
 ]
 
-export const adapterById: Record<string, Adapter> = Object.fromEntries(adapters.map((a) => [a.id, a]))
+export const adapterById: Record<string, Adapter> = Object.fromEntries(
+  adapters.map((a) => [a.id, a]),
+)
 
-/** What a first-time visitor sees. */
-export const DEFAULT_SOURCES = [
-  'usgs-earthquakes',
-  'jpl-close-approaches',
-  'rocket-launches',
-  'federal-register',
-  'nyc-311-nypd',
-  'wikipedia-events',
-]
+export { DEFAULT_SOURCES } from './defaults'

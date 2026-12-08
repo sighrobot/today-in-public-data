@@ -1,13 +1,19 @@
 import type { Adapter, MapSpec } from '@/lib/adapter/types'
 
-const onThisDay = (kind: 'events' | 'births' | 'deaths', name: string, description: string): Adapter => ({
+const onThisDay = (
+  kind: 'events' | 'births' | 'deaths',
+  name: string,
+  description: string,
+): Adapter => ({
   id: `wikipedia-${kind}`,
   name,
   description,
   homepage: 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries',
   category: 'Culture & Media',
   region: 'Global',
-  request: { url: `https://en.wikipedia.org/api/rest_v1/feed/onthisday/${kind}/{date:MM}/{date:DD}` },
+  request: {
+    url: `https://en.wikipedia.org/api/rest_v1/feed/onthisday/${kind}/{date:MM}/{date:DD}`,
+  },
   // Anniversaries: every year's entry belongs to this calendar day.
   window: 'none',
   map: {
@@ -23,14 +29,51 @@ const onThisDay = (kind: 'events' | 'births' | 'deaths', name: string, descripti
 
 /** Countries covered by the public holidays adapter (Nager.Date codes). */
 const HOLIDAY_COUNTRIES = [
-  'US', 'CA', 'MX', 'BR', 'AR', 'CO', 'GB', 'IE', 'FR', 'DE', 'ES', 'IT', 'NL', 'SE',
-  'PL', 'UA', 'TR', 'EG', 'NG', 'ZA', 'JP', 'KR', 'CN', 'PH', 'ID', 'AU', 'NZ',
+  'US',
+  'CA',
+  'MX',
+  'BR',
+  'AR',
+  'CO',
+  'GB',
+  'IE',
+  'FR',
+  'DE',
+  'ES',
+  'IT',
+  'NL',
+  'SE',
+  'PL',
+  'UA',
+  'TR',
+  'EG',
+  'NG',
+  'ZA',
+  'JP',
+  'KR',
+  'CN',
+  'PH',
+  'ID',
+  'AU',
+  'NZ',
 ]
 
 export const culture: Adapter[] = [
-  onThisDay('events', 'On This Day: Events', 'Historical events on this calendar day, from Wikipedia.'),
-  onThisDay('births', 'On This Day: Births', 'Notable people born on this calendar day, from Wikipedia.'),
-  onThisDay('deaths', 'On This Day: Deaths', 'Notable people who died on this calendar day, from Wikipedia.'),
+  onThisDay(
+    'events',
+    'On This Day: Events',
+    'Historical events on this calendar day, from Wikipedia.',
+  ),
+  onThisDay(
+    'births',
+    'On This Day: Births',
+    'Notable people born on this calendar day, from Wikipedia.',
+  ),
+  onThisDay(
+    'deaths',
+    'On This Day: Deaths',
+    'Notable people who died on this calendar day, from Wikipedia.',
+  ),
   {
     id: 'wikipedia-most-read',
     name: 'Most-Read Wikipedia Articles',
@@ -45,7 +88,13 @@ export const culture: Adapter[] = [
     notes: 'Available the day after.',
     map: {
       items: 'items.0.articles',
-      where: [{ value: '{{article}}', notMatches: '^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Talk:|-$)' }],
+      where: [
+        {
+          value: '{{article}}',
+          notMatches:
+            '^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Talk:|-$)',
+        },
+      ],
       id: '{{article}}',
       title: '{{article|replace:_:" "}}',
       url: 'https://en.wikipedia.org/wiki/{{article|encode}}',
@@ -60,7 +109,9 @@ export const culture: Adapter[] = [
     category: 'Culture & Media',
     region: 'Global',
     request: {
-      url: HOLIDAY_COUNTRIES.map((c) => `https://date.nager.at/api/v3/PublicHolidays/{date:YYYY}/${c}`),
+      url: HOLIDAY_COUNTRIES.map(
+        (c) => `https://date.nager.at/api/v3/PublicHolidays/{date:YYYY}/${c}`,
+      ),
     },
     // One response per country: keep today's holidays and merge countries
     // that share one.
@@ -83,11 +134,14 @@ export const culture: Adapter[] = [
   {
     id: 'wikipedia-holidays',
     name: 'Holidays & Observances',
-    description: 'Holidays and observances on this calendar day, from Wikipedia.',
+    description:
+      'Holidays and observances on this calendar day, from Wikipedia.',
     homepage: 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries',
     category: 'Culture & Media',
     region: 'Global',
-    request: { url: 'https://en.wikipedia.org/api/rest_v1/feed/onthisday/holidays/{date:MM}/{date:DD}' },
+    request: {
+      url: 'https://en.wikipedia.org/api/rest_v1/feed/onthisday/holidays/{date:MM}/{date:DD}',
+    },
     window: 'none',
     map: {
       items: 'holidays',
@@ -156,20 +210,32 @@ export const economy: Adapter[] = [
   {
     id: 'sec-8k-filings',
     name: 'SEC 8-K Filings',
-    description: 'Current reports filed by public companies on EDGAR: deals, departures, results.',
+    description:
+      'Current reports filed by public companies on EDGAR: deals, departures, results.',
     homepage: 'https://efts.sec.gov/LATEST/search-index?q=&forms=8-K',
     category: 'Economy',
     region: 'United States',
     request: {
       url: 'https://efts.sec.gov/LATEST/search-index',
-      params: { q: '', dateRange: 'custom', startdt: '{date}', enddt: '{date}', forms: '8-K' },
-      headers: { 'user-agent': 'today-in-public-data (https://publicdata.today)' },
+      params: {
+        q: '',
+        dateRange: 'custom',
+        startdt: '{date}',
+        enddt: '{date}',
+        forms: '8-K',
+      },
+      headers: {
+        'user-agent': 'today-in-public-data (https://publicdata.today)',
+      },
     },
     notes: 'EDGAR full-text search returns the first 100 filings.',
     map: {
       items: 'hits.hits',
       id: '{{_id}}',
-      title: '{{_source.display_names.0|before:"(CIK"|trim}}: {{_source.items|lookup:' + SEC_8K_ITEMS + '|join:"; "}}',
+      title:
+        '{{_source.display_names.0|before:"(CIK"|trim}}: {{_source.items|lookup:' +
+        SEC_8K_ITEMS +
+        '|join:"; "}}',
       time: '{{_source.file_date}}',
       url: 'https://www.sec.gov/Archives/edgar/data/{{_source.ciks.0|round}}/{{_source.adsh|replace:-:}}/{{_id|after:":"}}',
       fields: {
@@ -183,7 +249,8 @@ export const economy: Adapter[] = [
   {
     id: 'us-debt',
     name: 'US Public Debt',
-    description: 'Total public debt outstanding, to the penny, from the US Treasury.',
+    description:
+      'Total public debt outstanding, to the penny, from the US Treasury.',
     homepage: 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/',
     category: 'Economy',
     region: 'United States',
@@ -195,7 +262,8 @@ export const economy: Adapter[] = [
     map: {
       items: 'data',
       id: '{{record_date}}',
-      title: 'US public debt: ${{tot_pub_debt_out_amt|div:1000000000000|fixed:3}} trillion',
+      title:
+        'US public debt: ${{tot_pub_debt_out_amt|div:1000000000000|fixed:3}} trillion',
       time: '{{record_date}}',
       url: 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/',
       fields: {
@@ -215,7 +283,12 @@ const espnScore: MapSpec['fields'] = {
   TV: '{{competitions.0.broadcasts|pluck:names|first|join}}',
 }
 
-const espn = (id: string, name: string, path: string, description: string): Adapter => ({
+const espn = (
+  id: string,
+  name: string,
+  path: string,
+  description: string,
+): Adapter => ({
   id,
   name,
   description,
@@ -242,7 +315,8 @@ export const sports: Adapter[] = [
   {
     id: 'mlb',
     name: 'MLB Games',
-    description: 'Major League Baseball games, from the official MLB Stats API.',
+    description:
+      'Major League Baseball games, from the official MLB Stats API.',
     homepage: 'https://statsapi.mlb.com/',
     category: 'Sports',
     region: 'North America',
@@ -282,16 +356,38 @@ export const sports: Adapter[] = [
       time: '{{startTimeUTC}}',
       url: 'https://www.nhl.com{{gameCenterLink}}',
       fields: {
-        Score: '{{awayTeam.abbrev}} {{awayTeam.score}} – {{homeTeam.score}} {{homeTeam.abbrev}}',
-        Status: '{{gameState|lookup:FUT=Scheduled,PRE=Pregame,LIVE=Live,CRIT=Live,FINAL=Final,OFF=Final}}',
+        Score:
+          '{{awayTeam.abbrev}} {{awayTeam.score}} – {{homeTeam.score}} {{homeTeam.abbrev}}',
+        Status:
+          '{{gameState|lookup:FUT=Scheduled,PRE=Pregame,LIVE=Live,CRIT=Live,FINAL=Final,OFF=Final}}',
         Venue: '{{venue.default}}',
       },
     },
   },
-  espn('nba', 'NBA Games', 'basketball/nba', 'National Basketball Association games.'),
-  espn('wnba', 'WNBA Games', 'basketball/wnba', 'Women’s National Basketball Association games.'),
+  espn(
+    'nba',
+    'NBA Games',
+    'basketball/nba',
+    'National Basketball Association games.',
+  ),
+  espn(
+    'wnba',
+    'WNBA Games',
+    'basketball/wnba',
+    'Women’s National Basketball Association games.',
+  ),
   espn('nfl', 'NFL Games', 'football/nfl', 'National Football League games.'),
-  espn('premier-league', 'Premier League', 'soccer/eng.1', 'English Premier League matches.'),
-  espn('champions-league', 'UEFA Champions League', 'soccer/uefa.champions', 'UEFA Champions League matches.'),
+  espn(
+    'premier-league',
+    'Premier League',
+    'soccer/eng.1',
+    'English Premier League matches.',
+  ),
+  espn(
+    'champions-league',
+    'UEFA Champions League',
+    'soccer/uefa.champions',
+    'UEFA Champions League matches.',
+  ),
   espn('mls', 'MLS', 'soccer/usa.1', 'Major League Soccer matches.'),
 ]

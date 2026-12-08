@@ -25,7 +25,11 @@ export function isDateString(s: unknown): s is string {
   const m = DATE_RE.exec(s)
   if (!m) return false
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
+  return (
+    d.getUTCFullYear() === +m[1] &&
+    d.getUTCMonth() === +m[2] - 1 &&
+    d.getUTCDate() === +m[3]
+  )
 }
 
 export function addDays(date: string, days: number): string {
@@ -115,10 +119,16 @@ export function pad(n: number, w = 2) {
  * keywords: `unix` (epoch s), `ms` (epoch ms), `iso` (UTC instant), all
  * measured at midnight in `timeZone`.
  */
-export function formatDate(date: string, format: string, timeZone = 'UTC'): string {
-  if (format === 'unix') return String(Math.floor(startOfDay(date, timeZone) / 1000))
+export function formatDate(
+  date: string,
+  format: string,
+  timeZone = 'UTC',
+): string {
+  if (format === 'unix')
+    return String(Math.floor(startOfDay(date, timeZone) / 1000))
   if (format === 'ms') return String(startOfDay(date, timeZone))
-  if (format === 'iso') return new Date(startOfDay(date, timeZone)).toISOString()
+  if (format === 'iso')
+    return new Date(startOfDay(date, timeZone)).toISOString()
   const [y, m, d] = date.split('-').map(Number)
   return format.replace(/YYYY|YY|MMMM|MMM|MM|M|DD|D/g, (tok) => {
     switch (tok) {
@@ -149,7 +159,8 @@ export interface VarContext {
   secret?: (name: string) => string | undefined
 }
 
-const VAR_RE = /\{(date(?:[+-]\d+)?(?::[^{}]+)?|secret:[A-Z0-9_]+(?:\|[^{}]*)?)\}/g
+const VAR_RE =
+  /\{(date(?:[+-]\d+)?(?::[^{}]+)?|secret:[A-Z0-9_]+(?:\|[^{}]*)?)\}/g
 
 /** Replace `{date…}` and `{secret:…}` variables. Other braces are left alone. */
 export function interpolateVars(input: string, ctx: VarContext): string {

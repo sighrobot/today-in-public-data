@@ -35,5 +35,7 @@ export function parseCsv(text: string): Record<string, string>[] {
   const [header, ...body] = rows.filter((r) => r.some((f) => f.trim() !== ''))
   if (!header) return []
   const keys = header.map((h) => h.trim())
-  return body.map((r) => Object.fromEntries(keys.map((k, i) => [k, r[i] ?? ''])))
+  return body.map((r) =>
+    Object.fromEntries(keys.map((k, i) => [k, r[i] ?? ''])),
+  )
 }

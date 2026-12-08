@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## `v3.0.0` - 2026-12-08
+
+A rebuild of the whole project.
+
+- Data sources are now **adapters**: plain JSON definitions made of a request with date variables, an optional jq filter run through [jqp](https://github.com/sighrobot/jqp), and a map of item templates. Adapters can be serialized, are served at `/api/adapters` and can be checked with `npm run check-adapters`.
+- 63 adapters across Earth & Space, Government & Law, Health & Safety, Cities, Science & Research, Culture & Media, Economy and Sports.
+- Add your own source: paste an adapter, preview it and save it in your browser.
+- New timeline:
+  - one column per source and an all-day row
+  - nearby events grouped into "+N" chips
+  - zoom
+  - a now line
+- New virtualized list view, an event inspector with fields, links and the raw source, a calendar, and a source catalog with search.
+- Each source loads on its own, is cached per day and on the CDN, and neighbouring days are prefetched. The app's state is kept in the URL. Keyboard shortcuts.
+- Next.js 16, React 19 and TypeScript. Removed moment, lodash and stylus.
+
 ## `v2.3.1` - 2020-03-23
 
 - Restore masthead

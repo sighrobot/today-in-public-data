@@ -15,7 +15,10 @@ export type Scope = { item: unknown; root: unknown; date?: string }
 export function getPath(obj: unknown, path: string): unknown {
   const trimmed = path.trim()
   if (trimmed === '' || trimmed === '$') return obj
-  const segments = trimmed.replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean)
+  const segments = trimmed
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .filter(Boolean)
   let cur: unknown = obj
   for (const seg of segments) {
     if (cur == null) return undefined
@@ -32,17 +35,25 @@ export function getPath(obj: unknown, path: string): unknown {
 }
 
 function isEmpty(v: unknown) {
-  return v === undefined || v === null || v === '' || (typeof v === 'number' && Number.isNaN(v))
+  return (
+    v === undefined ||
+    v === null ||
+    v === '' ||
+    (typeof v === 'number' && Number.isNaN(v))
+  )
 }
 
 function toNumber(v: unknown): number {
   if (typeof v === 'number') return v
-  if (typeof v === 'string' && v.trim() !== '') return Number(v.replace(/,/g, ''))
+  if (typeof v === 'string' && v.trim() !== '')
+    return Number(v.replace(/,/g, ''))
   return NaN
 }
 
 const titleCase = (s: string) =>
-  s.toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (_, pre, c) => pre + c.toUpperCase())
+  s
+    .toLowerCase()
+    .replace(/(^|[\s\-/(])([a-z])/g, (_, pre, c) => pre + c.toUpperCase())
 
 type Filter = (v: unknown, ...args: string[]) => unknown
 
@@ -101,7 +112,8 @@ export const FILTERS: Record<string, Filter> = {
     return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s
   },
   default: (v, fallback = '') => (isEmpty(v) ? fallback : v),
-  join: (v, sep = ', ') => (Array.isArray(v) ? v.filter((x) => !isEmpty(x)).join(sep) : v),
+  join: (v, sep = ', ') =>
+    Array.isArray(v) ? v.filter((x) => !isEmpty(x)).join(sep) : v,
   /** Map an array of objects to one key: `{{agencies|pluck:name|join}}` */
   pluck: (v, key) => (Array.isArray(v) ? v.map((x) => getPath(x, key)) : v),
   first: (v) => (Array.isArray(v) ? v[0] : v),
@@ -111,7 +123,11 @@ export const FILTERS: Record<string, Filter> = {
   encode: (v) => (isEmpty(v) ? v : encodeURIComponent(String(v))),
   /** `{{is_hazardous|yesno}}` → "Yes" / "No" */
   yesno: (v, yes = 'Yes', no = 'No') =>
-    isEmpty(v) ? v : v === true || v === 'true' || v === 'Y' || v === 1 || v === '1' ? yes : no,
+    isEmpty(v)
+      ? v
+      : v === true || v === 'true' || v === 'Y' || v === 1 || v === '1'
+        ? yes
+        : no,
   /** Prefix/suffix only when the value is non-empty. */
   prefix: (v, p = '') => (isEmpty(v) ? v : p + String(v)),
   suffix: (v, s = '') => (isEmpty(v) ? v : String(v) + s),
@@ -119,11 +135,16 @@ export const FILTERS: Record<string, Filter> = {
   slice: (v, start = '0', end) =>
     isEmpty(v)
       ? v
-      : String(v).slice(Number(start), end === undefined ? undefined : Number(end)),
+      : String(v).slice(
+          Number(start),
+          end === undefined ? undefined : Number(end),
+        ),
   /** Left-pad with zeros: `{{time|pad:4}}` turns "930" into "0930". */
-  pad: (v, width = '2') => (isEmpty(v) ? v : String(v).padStart(Number(width), '0')),
-  /** Replace a literal substring: `{{x|replace:_: }}` */
-  replace: (v, from = '', to = '') => (isEmpty(v) ? v : String(v).split(from).join(to)),
+  pad: (v, width = '2') =>
+    isEmpty(v) ? v : String(v).padStart(Number(width), '0'),
+  /** Replace a literal substring: `{{x|replace:_:" "}}` (quote args that need spaces) */
+  replace: (v, from = '', to = '') =>
+    isEmpty(v) ? v : String(v).split(from).join(to),
   /**
    * Look up a value in a `k=v,k=v` table, keeping the input when not found.
    * Arrays are looked up element by element.
@@ -189,7 +210,8 @@ function evalAlternative(expr: string, scope: Scope): unknown {
   const h = head.trim()
   let value: unknown
   if (/^(['"]).*\1$/.test(h)) value = h.slice(1, -1)
-  else if (h === '^' || h.startsWith('^.')) value = getPath(scope.root, h.slice(2))
+  else if (h === '^' || h.startsWith('^.'))
+    value = getPath(scope.root, h.slice(2))
   else if (h === '@date') value = scope.date
   else value = getPath(scope.item, h)
   for (const f of filters) {
@@ -230,7 +252,10 @@ export function render(template: string, scope: Scope): unknown {
   return sawValue ? out.trim() : undefined
 }
 
-export function renderString(template: string | undefined, scope: Scope): string | undefined {
+export function renderString(
+  template: string | undefined,
+  scope: Scope,
+): string | undefined {
   if (template === undefined) return undefined
   const v = render(template, scope)
   if (isEmpty(v)) return undefined

@@ -1,7 +1,11 @@
 import type { Adapter } from '@/lib/adapter/types'
 import { socrata } from './socrata'
 
-const NYC = { domain: 'data.cityofnewyork.us', timezone: 'America/New_York', region: 'New York City' }
+const NYC = {
+  domain: 'data.cityofnewyork.us',
+  timezone: 'America/New_York',
+  region: 'New York City',
+}
 
 const NYC_311_AGENCIES: Array<[code: string, name: string]> = [
   ['NYPD', 'Police Department'],
@@ -56,7 +60,8 @@ export const cities: Adapter[] = [
     ...NYC,
     id: 'nyc-permitted-events',
     name: 'NYC Permitted Events',
-    description: 'Street fairs, parades, park events and other permitted public events.',
+    description:
+      'Street fairs, parades, park events and other permitted public events.',
     category: 'Cities',
     dataset: 'tvpp-9vvx',
     dateField: 'start_date_time',
@@ -85,7 +90,8 @@ export const cities: Adapter[] = [
     domain: 'data.cityofchicago.org',
     dataset: 'v6vf-nfxy',
     dateField: 'created_date',
-    where: "duplicate = false AND sr_type NOT IN ('Aircraft Noise Complaint', '311 INFORMATION ONLY CALL')",
+    where:
+      "duplicate = false AND sr_type NOT IN ('Aircraft Noise Complaint', '311 INFORMATION ONLY CALL')",
     map: {
       id: '{{sr_number}}',
       title: '{{sr_type|caps}}',
@@ -114,7 +120,8 @@ export const cities: Adapter[] = [
     dateField: 'requested_datetime',
     map: {
       id: '{{service_request_id}}',
-      title: '{{service_name}}{{service_subtype|replace:_:" "|capitalize|prefix:": "}}',
+      title:
+        '{{service_name}}{{service_subtype|replace:_:" "|capitalize|prefix:": "}}',
       time: '{{requested_datetime}}',
       end: '{{closed_date}}',
       body: '{{status_notes}}',
@@ -219,7 +226,8 @@ export const citySafety: Adapter[] = [
     notes: 'Published quarterly, so recent days are empty.',
     map: {
       id: '{{incident_key}}',
-      title: 'Shooting in {{boro|title}}{{statistical_murder_flag|yesno:" (fatal)":""}}',
+      title:
+        'Shooting in {{boro|title}}{{statistical_murder_flag|yesno:" (fatal)":""}}',
       time: '{{occur_date|slice:0:10}}T{{occur_time}}',
       fields: {
         Precinct: '{{precinct}}',
@@ -264,7 +272,8 @@ export const citySafety: Adapter[] = [
   socrata({
     id: 'chicago-crimes',
     name: 'Chicago Crimes',
-    description: 'Reported crimes in Chicago (excluding murders, reported separately).',
+    description:
+      'Reported crimes in Chicago (excluding murders, reported separately).',
     category: 'Health & Safety',
     region: 'Chicago',
     timezone: 'America/Chicago',
@@ -290,7 +299,8 @@ export const citySafety: Adapter[] = [
   socrata({
     id: 'sf-police-incidents',
     name: 'San Francisco Police Incidents',
-    description: 'Incident reports filed by the San Francisco Police Department.',
+    description:
+      'Incident reports filed by the San Francisco Police Department.',
     category: 'Health & Safety',
     region: 'San Francisco',
     timezone: 'America/Los_Angeles',
