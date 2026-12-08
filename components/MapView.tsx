@@ -99,6 +99,7 @@ async function loadStyle(): Promise<StyleSpecification | string> {
 export default function MapView({ date, columns, inspect, onInspect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  const popupRef = useRef<maplibregl.Popup | null>(null)
   const [ready, setReady] = useState(false)
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [hours, setHours] = useState<[number, number] | null>(null)
@@ -182,6 +183,8 @@ export default function MapView({ date, columns, inspect, onInspect }: Props) {
         zoom: 1,
         attributionControl: { compact: true },
         dragRotate: false,
+        // The arrow keys change the day app-wide; don't also pan the map.
+        keyboard: false,
         pitchWithRotate: false,
       })
       map.touchZoomRotate.disableRotation()
@@ -197,6 +200,7 @@ export default function MapView({ date, columns, inspect, onInspect }: Props) {
         offset: 10,
         className: 'map-popup',
       })
+      popupRef.current = popup
 
       map.on('load', () => {
         const m = map!
@@ -286,6 +290,8 @@ export default function MapView({ date, columns, inspect, onInspect }: Props) {
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
+    // A popup from before would describe an event that may be gone.
+    popupRef.current?.remove()
     const source = map.getSource<GeoJSONSource>('events')
     source?.setData({
       type: 'FeatureCollection',
@@ -307,9 +313,10 @@ export default function MapView({ date, columns, inspect, onInspect }: Props) {
     })
   }, [ready, shown, columns])
 
-  // Fit the view to the points when the date or the sources change, until
-  // every source has loaded or the user moves the map.
-  const fitKey = `${date}|${columns.map((c) => c.id).join(',')}`
+  // Fit the view to the points when the map opens or the sources change,
+  // until every source has loaded or the user moves the map. Changing the
+  // date keeps the view, so the same place can be compared day to day.
+  const fitKey = columns.map((c) => c.id).join(',')
   const fit = useRef({ key: '', done: false, userMoved: false })
   const allLoaded = columns.every((c) => c.state?.status !== 'loading')
   useEffect(() => {

@@ -4,7 +4,7 @@
 
 - New map view, alongside the timeline and the list (`v` cycles through all three):
   - every event with coordinates is a point, coloured by source; hover shows what it is, and clicking opens it in the inspector
-  - the view fits the points when the date or the sources change, including points on both sides of the date line
+  - the view fits the points when the map opens or the sources change, including points on both sides of the date line, and stays put when the date changes
   - a strip of hourly counts along the bottom: click an hour, or drag across several, to show only those hours
   - a legend shows how many of each source's events are on the map, flags sources with no locations, and hides or shows a source
   - the map library loads only when the map is opened, and the basemap is OpenFreeMap's free Positron style
