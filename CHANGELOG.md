@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## `v3.7.0` - 2026-12-09
+
+254 more adapters, bringing the total to 515. Most come from small builders over sources already in use, so each new feed stays a plain adapter.
+
+- Earth & Space: NASA DONKI space weather (coronal mass ejections, geomagnetic storms, interplanetary shocks, solar energetic particles, high-speed streams, radiation belt enhancements and analyst notifications)
+- Government & Law:
+  - presidential documents, executive orders, final rules and proposed rules, plus Federal Register feeds for 27 agencies (EPA, FDA, FAA, SEC, FCC, IRS, NOAA, the Fed and more)
+  - Congress bill activity and nominations (Congress.gov)
+  - UK early day motions, bills and petitions
+  - public meetings in 42 more places on Legistar, from Denver, Phoenix, Austin, Nashville and Baltimore to LA, Broward and Wake counties
+- Culture & Media:
+  - most-read articles for 25 more Wikipedia languages
+  - on-this-day events, births and deaths from 10 more Wikipedias
+  - 16 more Stack Exchange sites (Super User, Server Fault, Ask Ubuntu, Mathematics, MathOverflow, Physics, Cross Validated, TeX and more)
+  - Ask HN
+- Economy:
+  - hourly prices for ether, Solana, XRP, dogecoin, Cardano and litecoin (Kraken)
+  - Bank of Canada exchange rates
+  - 11 more SEC filing types: passive (13G) stakes, shelf registrations, 6-K reports, final prospectuses, exchange listings, late-filing notices, deregistrations, tender offers, going-private deals, Regulation A and crowdfunding offerings
+- Sports: 81 more ESPN leagues and tournaments:
+  - football across South and Central America, Scandinavia, Eastern Europe, Africa and Asia
+  - continental and international competitions: Libertadores, Sudamericana, Concacaf Champions Cup, Gold Cup, Euros and qualifiers, Asian Cup, Club World Cup, friendlies and super cups
+  - college baseball, lacrosse, field hockey, men's volleyball and water polo
+  - IndyCar, NASCAR's second and truck series, PFL, UFL, PLL, FIBA, the World Baseball Classic and Caribbean Series
+  - rugby league, the Rugby World Cup, the Rugby Championship, test matches and sevens
+
 ## `v3.6.0` - 2026-12-09
 
 71 more adapters, bringing the total to 261. A new `arcgis()` helper (like `socrata()`, it only builds a plain adapter) opens up city data published on ArcGIS rather than Socrata, and `socrata()` now takes an `order` for grouped queries.

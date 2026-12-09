@@ -113,6 +113,156 @@ const SEC_FORMS: Array<[string, string, string, string]> = [
     '25-NSE,25',
     'Notices that a security is being removed from an exchange (Form 25).',
   ],
+  [
+    'sec-passive-stakes',
+    'SEC Passive Stakes',
+    'SCHEDULE 13G,SCHEDULE 13G/A,SC 13G,SC 13G/A',
+    'Schedule 13G filings: passive investors holding 5%+ of a company.',
+  ],
+  [
+    'sec-shelf-registrations',
+    'SEC Shelf Registrations',
+    'S-3,F-3,S-3ASR,F-3ASR',
+    'Shelf registrations that let companies sell securities over time (S-3, F-3).',
+  ],
+  [
+    'sec-foreign-issuer-reports',
+    'SEC Foreign Issuer Reports',
+    '6-K',
+    'Current reports from foreign companies listed in the US (6-K).',
+  ],
+  [
+    'sec-final-prospectuses',
+    'SEC Final Prospectuses',
+    '424B4',
+    'Final prospectuses, filed when an offering such as an IPO prices (424B4).',
+  ],
+  [
+    'sec-exchange-listings',
+    'SEC Exchange Listings',
+    '8-A12B',
+    'Registrations of securities for listing on a national exchange (8-A12B).',
+  ],
+  [
+    'sec-late-filings',
+    'SEC Late Filing Notices',
+    'NT 10-K,NT 10-Q,NT 20-F',
+    'Notices that a company will file its annual or quarterly report late.',
+  ],
+  [
+    'sec-deregistrations',
+    'SEC Deregistrations',
+    '15-12B,15-12G,15-15D',
+    'Companies ending their SEC registration and reporting (Form 15).',
+  ],
+  [
+    'sec-tender-offers',
+    'SEC Tender Offers',
+    'SC TO-T,SC TO-I,SC 14D9',
+    'Tender offers for a company’s shares, and the target’s response.',
+  ],
+  [
+    'sec-going-private',
+    'SEC Going-Private Deals',
+    'SC 13E3',
+    'Going-private transactions by affiliates of a public company (13E-3).',
+  ],
+  [
+    'sec-reg-a-offerings',
+    'SEC Regulation A Offerings',
+    '1-A,1-A/A',
+    'Regulation A offerings: smaller public offerings open to everyone.',
+  ],
+  [
+    'sec-crowdfunding',
+    'SEC Crowdfunding Offerings',
+    'C',
+    'Regulation Crowdfunding offerings by startups and small businesses (Form C).',
+  ],
+]
+
+/** Stack Exchange sites with their own adapter: [site, name, homepage host]. */
+const STACK_EXCHANGE_SITES: Array<[string, string, string]> = [
+  ['superuser', 'Super User', 'superuser.com'],
+  ['serverfault', 'Server Fault', 'serverfault.com'],
+  ['askubuntu', 'Ask Ubuntu', 'askubuntu.com'],
+  ['math', 'Mathematics Stack Exchange', 'math.stackexchange.com'],
+  ['mathoverflow.net', 'MathOverflow', 'mathoverflow.net'],
+  ['physics', 'Physics Stack Exchange', 'physics.stackexchange.com'],
+  ['stats', 'Cross Validated', 'stats.stackexchange.com'],
+  ['unix', 'Unix & Linux Stack Exchange', 'unix.stackexchange.com'],
+  ['tex', 'TeX Stack Exchange', 'tex.stackexchange.com'],
+  ['english', 'English Language & Usage', 'english.stackexchange.com'],
+  ['academia', 'Academia Stack Exchange', 'academia.stackexchange.com'],
+  ['travel', 'Travel Stack Exchange', 'travel.stackexchange.com'],
+  ['cooking', 'Seasoned Advice', 'cooking.stackexchange.com'],
+  ['diy', 'Home Improvement Stack Exchange', 'diy.stackexchange.com'],
+  [
+    'worldbuilding',
+    'Worldbuilding Stack Exchange',
+    'worldbuilding.stackexchange.com',
+  ],
+  [
+    'scifi',
+    'Science Fiction & Fantasy Stack Exchange',
+    'scifi.stackexchange.com',
+  ],
+]
+
+/** Kraken pairs with their own price adapter: [pair, symbol, name]. */
+const CRYPTO_PAIRS: Array<[string, string, string]> = [
+  ['ETHUSD', 'ETH', 'Ether'],
+  ['SOLUSD', 'SOL', 'Solana'],
+  ['XRPUSD', 'XRP', 'XRP'],
+  ['XDGUSD', 'DOGE', 'Dogecoin'],
+  ['ADAUSD', 'ADA', 'Cardano'],
+  ['LTCUSD', 'LTC', 'Litecoin'],
+]
+
+/** NASA DONKI space weather event types: [type, id, name, description, title]. */
+const DONKI_FEEDS: Array<[string, string, string, string, string]> = [
+  [
+    'CME',
+    'coronal-mass-ejections',
+    'Coronal Mass Ejections',
+    'Coronal mass ejections spotted by NASA’s space weather analysts (DONKI).',
+    'Coronal mass ejection{{sourceLocation|prefix:" at "}}',
+  ],
+  [
+    'GST',
+    'geomagnetic-storms',
+    'Geomagnetic Storms',
+    'Geomagnetic storms recorded by NASA’s space weather analysts (DONKI).',
+    'Geomagnetic storm, Kp {{allKpIndex|pluck:kpIndex|join}}',
+  ],
+  [
+    'IPS',
+    'interplanetary-shocks',
+    'Interplanetary Shocks',
+    'Interplanetary shocks detected near Earth, Mars and spacecraft (DONKI).',
+    'Interplanetary shock at {{location}}',
+  ],
+  [
+    'SEP',
+    'solar-energetic-particles',
+    'Solar Energetic Particle Events',
+    'Solar energetic particle events recorded by NASA (DONKI).',
+    'Solar energetic particle event',
+  ],
+  [
+    'HSS',
+    'high-speed-streams',
+    'Solar Wind High-Speed Streams',
+    'High-speed solar wind streams reaching Earth (DONKI).',
+    'High-speed solar wind stream',
+  ],
+  [
+    'RBE',
+    'radiation-belt-enhancements',
+    'Radiation Belt Enhancements',
+    'Enhancements of Earth’s outer radiation belt (DONKI).',
+    'Radiation belt enhancement',
+  ],
 ]
 
 export const moreEarthSpace: Adapter[] = [
@@ -542,6 +692,64 @@ export const moreEarthSpace: Adapter[] = [
       },
     },
   },
+  ...DONKI_FEEDS.map(([type, id, name, description, title]): Adapter => ({
+    id,
+    name,
+    description,
+    homepage: 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/',
+    category: 'Earth & Space',
+    region: 'Space',
+    request: {
+      url: `https://api.nasa.gov/DONKI/${type}`,
+      params: {
+        startDate: '{date}',
+        endDate: '{date}',
+        api_key: '{secret:DATA_GOV_API_KEY|DEMO_KEY}',
+      },
+    },
+    key: DATA_GOV_KEY,
+    map: {
+      id: `{{activityID ?? ${type.toLowerCase()}ID}}`,
+      title,
+      time: '{{startTime ?? eventTime}}',
+      url: '{{link}}',
+      body: '{{note}}',
+      fields: {
+        Source: '{{sourceLocation}}',
+        Region: '{{activeRegionNum}}',
+        Location: '{{location}}',
+        Instruments: '{{instruments|pluck:displayName|join}}',
+      },
+    },
+  })),
+  {
+    id: 'space-weather-notifications',
+    name: 'Space Weather Notifications',
+    description:
+      'Alerts and reports from NASA’s Moon to Mars Space Weather Analysis Office.',
+    homepage: 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/',
+    category: 'Earth & Space',
+    region: 'Space',
+    request: {
+      url: 'https://api.nasa.gov/DONKI/notifications',
+      params: {
+        startDate: '{date}',
+        endDate: '{date}',
+        type: 'all',
+        api_key: '{secret:DATA_GOV_API_KEY|DEMO_KEY}',
+      },
+    },
+    key: DATA_GOV_KEY,
+    map: {
+      id: '{{messageID}}',
+      title:
+        '{{messageType|lookup:FLR=Solar flare,SEP=Solar energetic particles,CME=Coronal mass ejection,IPS=Interplanetary shock,MPC=Magnetopause crossing,GST=Geomagnetic storm,RBE=Radiation belt enhancement,HSS=High-speed stream,Report=Weekly report}}',
+      time: '{{messageIssueTime}}',
+      url: '{{messageURL}}',
+      body: '{{messageBody|after:"## Summary:"|text|truncate:600}}',
+      fields: { Type: '{{messageType}}', Message: '{{messageID}}' },
+    },
+  },
 ]
 
 const preprints = (
@@ -924,6 +1132,157 @@ export const moreGovernment: Adapter[] = [
       },
     },
   },
+  {
+    id: 'congress-bills',
+    name: 'Congress: Bill Activity',
+    description:
+      'Bills and resolutions with new actions or text in the US Congress, from the Congress.gov API.',
+    homepage: 'https://www.congress.gov/',
+    category: 'Government & Law',
+    region: 'United States',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://api.congress.gov/v3/bill',
+      params: {
+        fromDateTime: '{date}T00:00:00Z',
+        toDateTime: '{date+1}T00:00:00Z',
+        limit: 250,
+        api_key: '{secret:DATA_GOV_API_KEY|DEMO_KEY}',
+      },
+    },
+    key: DATA_GOV_KEY,
+    notes: 'Bills updated that day: the first 250.',
+    map: {
+      items: 'bills',
+      id: '{{congress}}-{{type}}-{{number}}',
+      title: '{{type}} {{number}}: {{title}}',
+      url: 'https://www.congress.gov/bill/{{congress}}th-congress/{{type|lookup:HR=house-bill,S=senate-bill,HRES=house-resolution,SRES=senate-resolution,HJRES=house-joint-resolution,SJRES=senate-joint-resolution,HCONRES=house-concurrent-resolution,SCONRES=senate-concurrent-resolution}}/{{number}}',
+      fields: {
+        'Latest action': '{{latestAction.text}}',
+        'Action date': '{{latestAction.actionDate}}',
+        Chamber: '{{originChamber}}',
+        Congress: '{{congress}}',
+      },
+    },
+  },
+  {
+    id: 'congress-nominations',
+    name: 'Congress: Nominations',
+    description:
+      'Presidential nominations with new Senate actions, from the Congress.gov API.',
+    homepage: 'https://www.congress.gov/nominations',
+    category: 'Government & Law',
+    region: 'United States',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://api.congress.gov/v3/nomination',
+      params: {
+        fromDateTime: '{date}T00:00:00Z',
+        toDateTime: '{date+1}T00:00:00Z',
+        limit: 250,
+        api_key: '{secret:DATA_GOV_API_KEY|DEMO_KEY}',
+      },
+    },
+    key: DATA_GOV_KEY,
+    map: {
+      items: 'nominations',
+      id: '{{citation}}',
+      title: '{{description ?? citation}}',
+      url: 'https://www.congress.gov/nomination/{{congress}}th-congress/{{number}}',
+      fields: {
+        'Latest action': '{{latestAction.text}}',
+        Organization: '{{organization}}',
+        Received: '{{receivedDate}}',
+        Citation: '{{citation}}',
+      },
+    },
+  },
+  {
+    id: 'uk-early-day-motions',
+    name: 'UK Early Day Motions',
+    description:
+      'Motions tabled by MPs in the House of Commons to draw attention to an issue.',
+    homepage: 'https://edm.parliament.uk/',
+    category: 'Government & Law',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://oralquestionsandmotions-api.parliament.uk/EarlyDayMotions/list',
+      params: {
+        'parameters.tabledStartDate': '{date}',
+        'parameters.tabledEndDate': '{date}',
+        'parameters.take': 100,
+      },
+    },
+    map: {
+      items: 'Response',
+      id: '{{Id}}',
+      title: '{{Title}}',
+      url: 'https://edm.parliament.uk/early-day-motion/{{Id}}',
+      body: '{{MotionText|text}}',
+      fields: {
+        Sponsor: '{{PrimarySponsor.Name}}',
+        Party: '{{PrimarySponsor.Party}}',
+        Signatures: '{{SponsorsCount}}',
+        Number: '{{UIN}}',
+      },
+    },
+  },
+  {
+    id: 'uk-bills',
+    name: 'UK Parliament Bills',
+    description: 'Bills moving through the UK Parliament, by last update.',
+    homepage: 'https://bills.parliament.uk/',
+    category: 'Government & Law',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://bills-api.parliament.uk/api/v1/Bills',
+      params: { SortOrder: 'DateUpdatedDescending', Take: 100 },
+    },
+    notes:
+      'The API lists bills by when they last changed, so only recent days fill in.',
+    map: {
+      items: 'items',
+      id: '{{billId}}',
+      title: '{{shortTitle}}',
+      time: '{{lastUpdate}}',
+      url: 'https://bills.parliament.uk/bills/{{billId}}',
+      fields: {
+        Stage: '{{currentStage.description}}',
+        House: '{{currentHouse}}',
+        Origin: '{{originatingHouse}}',
+        Act: '{{isAct|yesno}}',
+      },
+    },
+  },
+  {
+    id: 'uk-petitions',
+    name: 'UK Parliament Petitions',
+    description:
+      'Petitions newly opened for signatures on the UK Parliament site.',
+    homepage: 'https://petition.parliament.uk/',
+    category: 'Government & Law',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://petition.parliament.uk/petitions.json?state=recent',
+    },
+    notes:
+      'The 50 most recently opened petitions, so only recent days fill in.',
+    map: {
+      items: 'data',
+      id: '{{id}}',
+      title: '{{attributes.action}}',
+      time: '{{attributes.opened_at}}',
+      url: 'https://petition.parliament.uk/petitions/{{id}}',
+      body: '{{attributes.background}}',
+      fields: {
+        Signatures: '{{attributes.signature_count|number}}',
+        State: '{{attributes.state}}',
+      },
+    },
+  },
 ]
 
 export const moreHealth: Adapter[] = [
@@ -1268,6 +1627,41 @@ export const moreCulture: Adapter[] = [
       },
     },
   },
+  ...STACK_EXCHANGE_SITES.map(([site, name, host]): Adapter => ({
+    id: `stackexchange-${site.split('.')[0]}`,
+    name,
+    description: `The 100 highest-voted questions asked that day on ${name}.`,
+    homepage: `https://${host}/questions`,
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://api.stackexchange.com/2.3/questions',
+      params: {
+        fromdate: '{date:unix}',
+        todate: '{date+1:unix}',
+        order: 'desc',
+        sort: 'votes',
+        site,
+        pagesize: 100,
+      },
+    },
+    notes:
+      'Anonymous use is limited to 300 requests a day, shared across all Stack Exchange sites.',
+    map: {
+      items: 'items',
+      id: '{{question_id}}',
+      title: '{{title|text}}',
+      time: '{{creation_date}}',
+      url: '{{link}}',
+      fields: {
+        Score: '{{score}}',
+        Answers: '{{answer_count}}',
+        Views: '{{view_count|number}}',
+        Tags: '{{tags|join}}',
+        Answered: '{{is_answered|yesno}}',
+      },
+    },
+  })),
   lottery(
     'powerball',
     'Powerball',
@@ -1411,6 +1805,36 @@ export const moreCulture: Adapter[] = [
         Language: '{{language}}',
         Topics: '{{topics|join:", "}}',
         License: '{{license.spdx_id}}',
+      },
+    },
+  },
+  {
+    id: 'ask-hn',
+    name: 'Ask HN',
+    description:
+      'Questions people asked on Hacker News with “Ask HN”, via Algolia.',
+    homepage: 'https://news.ycombinator.com/ask',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://hn.algolia.com/api/v1/search_by_date',
+      params: {
+        tags: 'ask_hn',
+        numericFilters: 'created_at_i>={date:unix},created_at_i<{date+1:unix}',
+        hitsPerPage: 1000,
+      },
+    },
+    map: {
+      items: 'hits',
+      id: '{{objectID}}',
+      title: '{{title|after:"Ask HN: "}}',
+      time: '{{created_at_i}}',
+      url: 'https://news.ycombinator.com/item?id={{objectID}}',
+      body: '{{story_text|text|truncate:400}}',
+      fields: {
+        Points: '{{points}}',
+        Comments: '{{num_comments}}',
+        By: '{{author}}',
       },
     },
   },
@@ -1731,6 +2155,66 @@ export const moreEconomy: Adapter[] = [
         Hydro: '{{WAT}}',
         Petroleum: '{{OIL}}',
         Other: '{{OTH}}',
+      },
+    },
+  },
+  ...CRYPTO_PAIRS.map(([pair, symbol, name]): Adapter => ({
+    id: `${name.toLowerCase()}-price`,
+    name: `${name} Price`,
+    description: `Hourly ${name.toLowerCase()}–dollar candles from the Kraken exchange.`,
+    homepage: 'https://docs.kraken.com/api/docs/rest-api/get-ohlc-data',
+    category: 'Economy',
+    region: 'Global',
+    request: {
+      url: 'https://api.kraken.com/0/public/OHLC',
+      params: { pair, interval: 60, since: '{date:unix}' },
+    },
+    jq: '[.result | to_entries[] | select(.key != "last") | .value[] | {t: .[0], o: .[1], h: .[2], l: .[3], c: .[4], v: .[6]}]',
+    notes: 'Kraken serves the last 30 days only.',
+    map: {
+      id: '{{t}}',
+      title: `${symbol} \${{c|number:4}}`,
+      time: '{{t}}',
+      end: '{{t|add:3600}}',
+      fields: {
+        Open: '${{o|number:4}}',
+        High: '${{h|number:4}}',
+        Low: '${{l|number:4}}',
+        Close: '${{c|number:4}}',
+        Volume: `{{v|number:0}} ${symbol}`,
+      },
+    },
+  })),
+  {
+    id: 'bank-of-canada-rates',
+    name: 'Bank of Canada Exchange Rates',
+    description:
+      'Daily Canadian-dollar exchange rates published by the Bank of Canada.',
+    homepage:
+      'https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/',
+    category: 'Economy',
+    region: 'Canada',
+    timezone: 'America/Toronto',
+    request: {
+      url: 'https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json',
+      params: { start_date: '{date}', end_date: '{date}' },
+    },
+    notes: 'Published on Canadian business days.',
+    map: {
+      items: 'observations',
+      id: '{{d}}',
+      title: 'USD/CAD {{FXUSDCAD.v}}',
+      time: '{{d}}',
+      fields: {
+        'US dollar': '{{FXUSDCAD.v}}',
+        Euro: '{{FXEURCAD.v}}',
+        'British pound': '{{FXGBPCAD.v}}',
+        'Japanese yen': '{{FXJPYCAD.v}}',
+        'Chinese yuan': '{{FXCNYCAD.v}}',
+        'Mexican peso': '{{FXMXNCAD.v}}',
+        'Australian dollar': '{{FXAUDCAD.v}}',
+        'Swiss franc': '{{FXCHFCAD.v}}',
+        'Indian rupee': '{{FXINRCAD.v}}',
       },
     },
   },
