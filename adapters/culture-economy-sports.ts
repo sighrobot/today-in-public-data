@@ -4,15 +4,19 @@ const onThisDay = (
   kind: 'events' | 'births' | 'deaths',
   name: string,
   description: string,
+  lang = 'en',
 ): Adapter => ({
-  id: `wikipedia-${kind}`,
+  id: lang === 'en' ? `wikipedia-${kind}` : `wikipedia-${kind}-${lang}`,
   name,
   description,
-  homepage: 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries',
+  homepage:
+    lang === 'en'
+      ? 'https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries'
+      : `https://${lang}.wikipedia.org/`,
   category: 'Culture & Media',
   region: 'Global',
   request: {
-    url: `https://en.wikipedia.org/api/rest_v1/feed/onthisday/${kind}/{date:MM}/{date:DD}`,
+    url: `https://${lang}.wikipedia.org/api/rest_v1/feed/onthisday/${kind}/{date:MM}/{date:DD}`,
   },
   // Anniversaries: every year's entry belongs to this calendar day.
   window: 'none',
@@ -26,6 +30,46 @@ const onThisDay = (
     fields: { Year: '{{year}}', Article: '{{pages.0.titles.normalized}}' },
   },
 })
+
+/** Wikipedias with an on-this-day feed: [code, language, has births and deaths]. */
+const ON_THIS_DAY_LANGUAGES: Array<[string, string, boolean]> = [
+  ['de', 'German', true],
+  ['fr', 'French', true],
+  ['es', 'Spanish', true],
+  ['it', 'Italian', false],
+  ['pt', 'Portuguese', true],
+  ['ru', 'Russian', true],
+  ['sv', 'Swedish', true],
+  ['tr', 'Turkish', true],
+  ['uk', 'Ukrainian', true],
+  ['ar', 'Arabic', true],
+]
+
+const onThisDayElsewhere = (): Adapter[] =>
+  ON_THIS_DAY_LANGUAGES.flatMap(([lang, language, people]) => [
+    onThisDay(
+      'events',
+      `On This Day (${language} Wikipedia)`,
+      `Historical events on this calendar day, from ${language} Wikipedia.`,
+      lang,
+    ),
+    ...(people
+      ? [
+          onThisDay(
+            'births',
+            `Born on This Day (${language} Wikipedia)`,
+            `People born on this calendar day, from ${language} Wikipedia.`,
+            lang,
+          ),
+          onThisDay(
+            'deaths',
+            `Died on This Day (${language} Wikipedia)`,
+            `People who died on this calendar day, from ${language} Wikipedia.`,
+            lang,
+          ),
+        ]
+      : []),
+  ])
 
 /** Countries covered by the public holidays adapter (Nager.Date codes). */
 const HOLIDAY_COUNTRIES = [
@@ -58,6 +102,39 @@ const HOLIDAY_COUNTRIES = [
   'NZ',
 ]
 
+/** Wikipedia language editions with a most-read feed: [code, language]. */
+const WIKIPEDIA_LANGUAGES: Array<[string, string]> = [
+  ['de', 'German'],
+  ['fr', 'French'],
+  ['es', 'Spanish'],
+  ['it', 'Italian'],
+  ['ja', 'Japanese'],
+  ['ru', 'Russian'],
+  ['pt', 'Portuguese'],
+  ['zh', 'Chinese'],
+  ['pl', 'Polish'],
+  ['nl', 'Dutch'],
+  ['ar', 'Arabic'],
+  ['sv', 'Swedish'],
+  ['uk', 'Ukrainian'],
+  ['fa', 'Persian'],
+  ['he', 'Hebrew'],
+  ['ko', 'Korean'],
+  ['tr', 'Turkish'],
+  ['id', 'Indonesian'],
+  ['vi', 'Vietnamese'],
+  ['cs', 'Czech'],
+  ['fi', 'Finnish'],
+  ['hu', 'Hungarian'],
+  ['no', 'Norwegian'],
+  ['ro', 'Romanian'],
+  ['th', 'Thai'],
+]
+
+/** Main pages, and namespace pages such as `Spezial:Suche` (a title like `Dune:_Part_Two` stays). */
+const WIKIPEDIA_SKIP =
+  '^(Main_Page|Hauptseite|Pagina_principale|メインページ|Заглавная_страница|Hoofdpagina|الصفحة_الرئيسية|الصفحة_الرئيسة|Головна_сторінка|صفحهٔ_اصلی|עמוד_ראשי|Ana_Sayfa|Anasayfa|Halaman_Utama|Trang_Chính|Hlavní_strana|Kezdőlap|Forside|Pagina_principală|หน้าหลัก|-)$|^Đặc_biệt:|^[^_:]+:[^_]'
+
 export const culture: Adapter[] = [
   onThisDay(
     'events',
@@ -74,6 +151,7 @@ export const culture: Adapter[] = [
     'On This Day: Deaths',
     'Notable people who died on this calendar day, from Wikipedia.',
   ),
+  ...onThisDayElsewhere(),
   {
     id: 'wikipedia-most-read',
     name: 'Most-Read Wikipedia Articles',
@@ -101,6 +179,27 @@ export const culture: Adapter[] = [
       fields: { Views: '{{views|number}}', Rank: '#{{rank}}' },
     },
   },
+  ...WIKIPEDIA_LANGUAGES.map(([lang, language]): Adapter => ({
+    id: `wikipedia-most-read-${lang}`,
+    name: `Most-Read ${language} Wikipedia`,
+    description: `The 50 most viewed ${language} Wikipedia articles of the day.`,
+    homepage: `https://pageviews.wmcloud.org/topviews/?project=${lang}.wikipedia.org`,
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: `https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${lang}.wikipedia/all-access/{date:YYYY}/{date:MM}/{date:DD}`,
+    },
+    limit: 50,
+    notes: 'Available the day after.',
+    map: {
+      items: 'items.0.articles',
+      where: [{ value: '{{article}}', notMatches: WIKIPEDIA_SKIP }],
+      id: '{{article}}',
+      title: '{{article|replace:_:" "}}',
+      url: `https://${lang}.wikipedia.org/wiki/{{article|encode}}`,
+      fields: { Views: '{{views|number}}', Rank: '#{{rank}}' },
+    },
+  })),
   {
     id: 'public-holidays',
     name: 'Public Holidays',
@@ -722,6 +821,472 @@ export const sports: Adapter[] = [
   ),
   espn('cfl', 'CFL', 'football/cfl', 'Canadian Football League games.'),
   espn('nll', 'NLL', 'lacrosse/nll', 'National Lacrosse League games.'),
+  espn(
+    'caribbean-series',
+    'Caribbean Series',
+    'baseball/caribbean-series',
+    'The Caribbean winter-league baseball championship.',
+  ),
+  espn(
+    'college-baseball',
+    'College Baseball',
+    'baseball/college-baseball',
+    'NCAA Division I baseball games.',
+  ),
+  espn(
+    'world-baseball-classic',
+    'World Baseball Classic',
+    'baseball/world-baseball-classic',
+    'World Baseball Classic games.',
+  ),
+  espn(
+    'fiba-basketball',
+    'FIBA Basketball',
+    'basketball/fiba',
+    'FIBA World Cup and qualifying games.',
+  ),
+  espn(
+    'college-field-hockey',
+    'College Field Hockey',
+    'field-hockey/womens-college-field-hockey',
+    'NCAA women’s field hockey games.',
+  ),
+  espn('ufl', 'UFL', 'football/ufl', 'United Football League games.'),
+  espn(
+    'mens-college-lacrosse',
+    'Men’s College Lacrosse',
+    'lacrosse/mens-college-lacrosse',
+    'NCAA men’s lacrosse games.',
+  ),
+  espn(
+    'womens-college-lacrosse',
+    'Women’s College Lacrosse',
+    'lacrosse/womens-college-lacrosse',
+    'NCAA women’s lacrosse games.',
+  ),
+  espn(
+    'pll',
+    'Premier Lacrosse League',
+    'lacrosse/pll',
+    'Premier Lacrosse League games.',
+  ),
+  espn('pfl', 'PFL', 'mma/pfl', 'Professional Fighters League cards.'),
+  espn('indycar', 'IndyCar', 'racing/irl', 'IndyCar Series races.'),
+  espn(
+    'nascar-xfinity',
+    'NASCAR O’Reilly Series',
+    'racing/nascar-secondary',
+    'NASCAR’s second-tier series races.',
+  ),
+  espn(
+    'nascar-trucks',
+    'NASCAR Truck Series',
+    'racing/nascar-truck',
+    'NASCAR Craftsman Truck Series races.',
+  ),
+  espn(
+    'rugby-league',
+    'Rugby League',
+    'rugby-league/3',
+    'Rugby league matches, including the NRL and Super League.',
+  ),
+  espn(
+    'rugby-world-cup',
+    'Rugby World Cup',
+    'rugby/164205',
+    'Rugby World Cup matches.',
+  ),
+  espn(
+    'rugby-championship',
+    'The Rugby Championship',
+    'rugby/244293',
+    'Southern-hemisphere rugby internationals.',
+  ),
+  espn(
+    'rugby-sevens',
+    'Olympic Rugby Sevens',
+    'rugby/282',
+    'Olympic men’s rugby sevens.',
+  ),
+  espn(
+    'rugby-tests',
+    'Rugby Test Matches',
+    'rugby/289234',
+    'International rugby test matches.',
+  ),
+  espn(
+    'mens-college-volleyball',
+    'Men’s College Volleyball',
+    'volleyball/mens-college-volleyball',
+    'NCAA men’s volleyball matches.',
+  ),
+  espn(
+    'college-water-polo',
+    'College Water Polo',
+    'water-polo/mens-college-water-polo',
+    'NCAA men’s water polo matches.',
+  ),
+  espn(
+    'afc-asian-cup',
+    'AFC Asian Cup',
+    'soccer/afc.asian.cup',
+    'Asian Cup internationals.',
+  ),
+  espn(
+    'primera-nacional',
+    'Primera Nacional',
+    'soccer/arg.2',
+    'Argentine second-division matches.',
+  ),
+  espn(
+    'a-league-women',
+    'A-League Women',
+    'soccer/aus.w.1',
+    'Australian A-League Women matches.',
+  ),
+  espn(
+    'bolivian-primera',
+    'Bolivian Primera',
+    'soccer/bol.1',
+    'Bolivian top-flight matches.',
+  ),
+  espn(
+    'brasileirao-serie-b',
+    'Brasileirão Série B',
+    'soccer/bra.2',
+    'Brazilian second-division matches.',
+  ),
+  espn(
+    'copa-do-brasil',
+    'Copa do Brasil',
+    'soccer/bra.copa_do_brazil',
+    'Brazilian Cup matches.',
+  ),
+  espn(
+    'chilean-primera',
+    'Chilean Primera',
+    'soccer/chi.1',
+    'Chilean top-flight matches.',
+  ),
+  espn(
+    'colombian-primera',
+    'Colombian Primera A',
+    'soccer/col.1',
+    'Colombian top-flight matches.',
+  ),
+  espn(
+    'concacaf-champions-cup',
+    'Concacaf Champions Cup',
+    'soccer/concacaf.champions',
+    'North and Central America’s top club competition.',
+  ),
+  espn(
+    'gold-cup',
+    'Gold Cup',
+    'soccer/concacaf.gold',
+    'Concacaf Gold Cup internationals.',
+  ),
+  espn(
+    'leagues-cup',
+    'Leagues Cup',
+    'soccer/concacaf.leagues.cup',
+    'MLS and Liga MX’s joint cup.',
+  ),
+  espn(
+    'concacaf-nations-league',
+    'Concacaf Nations League',
+    'soccer/concacaf.nations.league',
+    'Concacaf Nations League internationals.',
+  ),
+  espn(
+    'copa-libertadores',
+    'Copa Libertadores',
+    'soccer/conmebol.libertadores',
+    'South America’s top club competition.',
+  ),
+  espn(
+    'copa-sudamericana',
+    'Copa Sudamericana',
+    'soccer/conmebol.sudamericana',
+    'South America’s second club competition.',
+  ),
+  espn(
+    'costa-rican-primera',
+    'Costa Rican Primera',
+    'soccer/crc.1',
+    'Costa Rican top-flight matches.',
+  ),
+  espn(
+    'cypriot-first-division',
+    'Cypriot First Division',
+    'soccer/cyp.1',
+    'Cypriot top-flight matches.',
+  ),
+  espn(
+    'ligapro-ecuador',
+    'LigaPro Ecuador',
+    'soccer/ecu.1',
+    'Ecuadorian top-flight matches.',
+  ),
+  espn(
+    'national-league',
+    'National League',
+    'soccer/eng.5',
+    'English fifth-tier matches.',
+  ),
+  espn(
+    'community-shield',
+    'Community Shield',
+    'soccer/eng.charity',
+    'The English season curtain-raiser.',
+  ),
+  espn(
+    'efl-trophy',
+    'EFL Trophy',
+    'soccer/eng.trophy',
+    'English Football League Trophy matches.',
+  ),
+  espn(
+    'supercopa-de-espana',
+    'Supercopa de España',
+    'soccer/esp.super_cup',
+    'Spanish Super Cup matches.',
+  ),
+  espn(
+    'club-world-cup',
+    'FIFA Club World Cup',
+    'soccer/fifa.cwc',
+    'FIFA Club World Cup matches.',
+  ),
+  espn(
+    'international-friendlies',
+    'International Friendlies',
+    'soccer/fifa.friendly',
+    'Men’s international friendlies.',
+  ),
+  espn(
+    'womens-international-friendlies',
+    'Women’s International Friendlies',
+    'soccer/fifa.friendly.w',
+    'Women’s international friendlies.',
+  ),
+  espn(
+    'olympic-football',
+    'Olympic Football',
+    'soccer/fifa.olympics',
+    'Men’s Olympic football.',
+  ),
+  espn(
+    'world-cup-qualifying-uefa',
+    'World Cup Qualifying: UEFA',
+    'soccer/fifa.worldq.uefa',
+    'European World Cup qualifiers.',
+  ),
+  espn(
+    'womens-world-cup',
+    'FIFA Women’s World Cup',
+    'soccer/fifa.wwc',
+    'Women’s World Cup matches.',
+  ),
+  espn(
+    'trophee-des-champions',
+    'Trophée des Champions',
+    'soccer/fra.super_cup',
+    'French Super Cup matches.',
+  ),
+  espn(
+    'german-supercup',
+    'German Supercup',
+    'soccer/ger.super_cup',
+    'German Super Cup matches.',
+  ),
+  espn(
+    'guatemalan-liga',
+    'Guatemalan Liga Nacional',
+    'soccer/gua.1',
+    'Guatemalan top-flight matches.',
+  ),
+  espn(
+    'honduran-liga',
+    'Honduran Liga Nacional',
+    'soccer/hon.1',
+    'Honduran top-flight matches.',
+  ),
+  espn(
+    'league-of-ireland',
+    'League of Ireland',
+    'soccer/irl.1',
+    'Irish Premier Division matches.',
+  ),
+  espn(
+    'supercoppa-italiana',
+    'Supercoppa Italiana',
+    'soccer/ita.super_cup',
+    'Italian Super Cup matches.',
+  ),
+  espn(
+    'liga-de-expansion',
+    'Liga de Expansión MX',
+    'soccer/mex.2',
+    'Mexican second-division matches.',
+  ),
+  espn(
+    'malaysia-super-league',
+    'Malaysia Super League',
+    'soccer/mys.1',
+    'Malaysian top-flight matches.',
+  ),
+  espn(
+    'eerste-divisie',
+    'Eerste Divisie',
+    'soccer/ned.2',
+    'Dutch second-division matches.',
+  ),
+  espn('knvb-beker', 'KNVB Beker', 'soccer/ned.cup', 'Dutch Cup matches.'),
+  espn(
+    'nigeria-premier-league',
+    'Nigeria Premier League',
+    'soccer/nga.1',
+    'Nigerian top-flight matches.',
+  ),
+  espn(
+    'nifl-premiership',
+    'NIFL Premiership',
+    'soccer/nir.1',
+    'Northern Irish top-flight matches.',
+  ),
+  espn(
+    'eliteserien',
+    'Eliteserien',
+    'soccer/nor.1',
+    'Norwegian top-flight matches.',
+  ),
+  espn(
+    'paraguayan-primera',
+    'Paraguayan Primera',
+    'soccer/par.1',
+    'Paraguayan top-flight matches.',
+  ),
+  espn(
+    'liga-1-peru',
+    'Liga 1 Perú',
+    'soccer/per.1',
+    'Peruvian top-flight matches.',
+  ),
+  espn(
+    'superliga-romania',
+    'Romanian Liga 1',
+    'soccer/rou.1',
+    'Romanian top-flight matches.',
+  ),
+  espn(
+    'psl-south-africa',
+    'South African Premiership',
+    'soccer/rsa.1',
+    'South African top-flight matches.',
+  ),
+  espn(
+    'russian-premier-league',
+    'Russian Premier League',
+    'soccer/rus.1',
+    'Russian top-flight matches.',
+  ),
+  espn(
+    'scottish-championship',
+    'Scottish Championship',
+    'soccer/sco.2',
+    'Scottish second-tier matches.',
+  ),
+  espn(
+    'scottish-league-cup',
+    'Scottish League Cup',
+    'soccer/sco.cis',
+    'Scottish League Cup matches.',
+  ),
+  espn(
+    'scottish-cup',
+    'Scottish Cup',
+    'soccer/sco.tennents',
+    'Scottish Cup matches.',
+  ),
+  espn(
+    'singapore-premier-league',
+    'Singapore Premier League',
+    'soccer/sgp.1',
+    'Singaporean top-flight matches.',
+  ),
+  espn(
+    'salvadoran-primera',
+    'Salvadoran Primera',
+    'soccer/slv.1',
+    'Salvadoran top-flight matches.',
+  ),
+  espn(
+    'allsvenskan',
+    'Allsvenskan',
+    'soccer/swe.1',
+    'Swedish top-flight matches.',
+  ),
+  espn(
+    'thai-league',
+    'Thai League 1',
+    'soccer/tha.1',
+    'Thai top-flight matches.',
+  ),
+  espn(
+    'euros',
+    'UEFA European Championship',
+    'soccer/uefa.euro',
+    'European Championship matches.',
+  ),
+  espn(
+    'conference-league-qualifying',
+    'Conference League Qualifying',
+    'soccer/uefa.europa.conf_qual',
+    'UEFA Conference League qualifiers.',
+  ),
+  espn(
+    'euro-qualifying',
+    'Euro Qualifying',
+    'soccer/uefa.euroq',
+    'European Championship qualifiers.',
+  ),
+  espn(
+    'womens-euros',
+    'UEFA Women’s Euro',
+    'soccer/uefa.weuro',
+    'Women’s European Championship matches.',
+  ),
+  espn(
+    'uruguayan-primera',
+    'Uruguayan Primera',
+    'soccer/uru.1',
+    'Uruguayan top-flight matches.',
+  ),
+  espn(
+    'us-open-cup',
+    'U.S. Open Cup',
+    'soccer/usa.open',
+    'US Open Cup matches.',
+  ),
+  espn(
+    'usl-championship',
+    'USL Championship',
+    'soccer/usa.usl.1',
+    'USL Championship matches.',
+  ),
+  espn(
+    'usl-league-one',
+    'USL League One',
+    'soccer/usa.usl.l1',
+    'USL League One matches.',
+  ),
+  espn(
+    'venezuelan-primera',
+    'Venezuelan Primera',
+    'soccer/ven.1',
+    'Venezuelan top-flight matches.',
+  ),
   {
     id: 'minor-league-baseball',
     name: 'Minor League Baseball',
