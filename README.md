@@ -158,71 +158,119 @@ Environment variables (all optional):
 
 ## Sources
 
-| Source                                                                                                          | Category           | Region         | Notes                   |
-| --------------------------------------------------------------------------------------------------------------- | ------------------ | -------------- | ----------------------- |
-| [USGS Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) `usgs-earthquakes`                              | Earth & Space      | Global         |                         |
-| [EMSC Earthquakes](https://www.seismicportal.eu/fdsn-wsevent.html) `emsc-earthquakes`                           | Earth & Space      | Global         |                         |
-| [Asteroid Close Approaches](https://ssd-api.jpl.nasa.gov/doc/cad.html) `jpl-close-approaches`                   | Earth & Space      | Space          |                         |
-| [Fireballs](https://ssd-api.jpl.nasa.gov/doc/fireball.html) `jpl-fireballs`                                     | Earth & Space      | Global         | jq                      |
-| [NASA Natural Events (EONET)](https://eonet.gsfc.nasa.gov/) `nasa-eonet`                                        | Earth & Space      | Global         | jq                      |
-| [Rocket Launches](https://thespacedevs.com/llapi) `rocket-launches`                                             | Earth & Space      | Global         |                         |
-| [Moon Phases](https://aa.usno.navy.mil/data/api) `moon-phases`                                                  | Earth & Space      | Global         |                         |
-| [Sunrise, Sunset & Moon (NYC)](https://aa.usno.navy.mil/data/api) `sun-moon-nyc`                                | Earth & Space      | New York City  | jq                      |
-| [Tides at The Battery (NYC)](https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8518750) `nyc-tides` | Earth & Space      | New York City  |                         |
-| [Severe Storm Reports](https://www.spc.noaa.gov/climo/reports/) `spc-storm-reports`                             | Earth & Space      | United States  | jq                      |
-| [iNaturalist Observations](https://www.inaturalist.org/observations) `inaturalist`                              | Earth & Space      | Global         |                         |
-| [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1) `federal-register`          | Government & Law   | United States  |                         |
-| [FEMA Disaster Declarations](https://www.fema.gov/about/openfema/data-sets) `fema-declarations`                 | Government & Law   | United States  | jq                      |
-| [FEC Filings](https://api.open.fec.gov/developers/) `fec-filings`                                               | Government & Law   | United States  | key: `DATA_GOV_API_KEY` |
-| [UK House of Commons Votes](https://commonsvotes-api.parliament.uk/swagger/ui/index) `uk-commons-divisions`     | Government & Law   | United Kingdom |                         |
-| [UK Parliament Written Questions](https://questions-statements.parliament.uk/) `uk-written-questions`           | Government & Law   | United Kingdom |                         |
-| [FDA Food Recalls](https://open.fda.gov/apis/food/enforcement/) `fda-food-recalls`                              | Health & Safety    | United States  |                         |
-| [FDA Drug Recalls](https://open.fda.gov/apis/drug/enforcement/) `fda-drug-recalls`                              | Health & Safety    | United States  |                         |
-| [FDA Medical Device Recalls](https://open.fda.gov/apis/device/recall/) `fda-device-recalls`                     | Health & Safety    | United States  |                         |
-| [New Clinical Trials](https://clinicaltrials.gov/data-api/api) `clinical-trials`                                | Science & Research | Global         |                         |
-| [NYC Motor Vehicle Collisions](https://data.cityofnewyork.us/d/h9gi-nx95) `nyc-collisions`                      | Health & Safety    | New York City  |                         |
-| [NYPD Shooting Incidents](https://data.cityofnewyork.us/d/5ucz-vwe8) `nyc-shootings`                            | Health & Safety    | New York City  |                         |
-| [NYC Restaurant Inspections](https://data.cityofnewyork.us/d/43nn-pn8j) `nyc-restaurant-inspections`            | Health & Safety    | New York City  |                         |
-| [Chicago Crimes](https://data.cityofchicago.org/d/ijzp-q8t2) `chicago-crimes`                                   | Health & Safety    | Chicago        |                         |
-| [San Francisco Police Incidents](https://data.sfgov.org/d/wg3w-h783) `sf-police-incidents`                      | Health & Safety    | San Francisco  |                         |
-| [San Francisco Fire Calls](https://data.sfgov.org/d/nuek-vuh3) `sf-fire-calls`                                  | Health & Safety    | San Francisco  |                         |
-| [Seattle Fire 911 Calls](https://data.seattle.gov/d/kzjm-xkqj) `seattle-fire-911`                               | Health & Safety    | Seattle        |                         |
-| [Dallas Police Incidents](https://www.dallasopendata.com/d/qv6i-rri7) `dallas-police-incidents`                 | Health & Safety    | Dallas         |                         |
-| [NYC 311: Police Department](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-nypd`                          | Cities             | New York City  |                         |
-| [NYC 311: Housing Preservation & Development](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-hpd`          | Cities             | New York City  |                         |
-| [NYC 311: Sanitation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dsny`                                 | Cities             | New York City  |                         |
-| [NYC 311: Transportation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dot`                              | Cities             | New York City  |                         |
-| [NYC 311: Environmental Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dep`                    | Cities             | New York City  |                         |
-| [NYC 311: Health & Mental Hygiene](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dohmh`                   | Cities             | New York City  |                         |
-| [NYC 311: Parks & Recreation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dpr`                          | Cities             | New York City  |                         |
-| [NYC 311: Buildings](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dob`                                   | Cities             | New York City  |                         |
-| [NYC 311: Homeless Services](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dhs`                           | Cities             | New York City  |                         |
-| [NYC 311: Taxi & Limousine Commission](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-tlc`                 | Cities             | New York City  |                         |
-| [NYC 311: Consumer & Worker Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dcwp`               | Cities             | New York City  |                         |
-| [NYC 311: Economic Development Corp.](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-edc`                  | Cities             | New York City  |                         |
-| [NYC 311: Education](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-doe`                                   | Cities             | New York City  |                         |
-| [NYC Permitted Events](https://data.cityofnewyork.us/d/tvpp-9vvx) `nyc-permitted-events`                        | Cities             | New York City  |                         |
-| [Chicago 311](https://data.cityofchicago.org/d/v6vf-nfxy) `chicago-311`                                         | Cities             | Chicago        |                         |
-| [San Francisco 311](https://data.sfgov.org/d/vw6y-z8j6) `sf-311`                                                | Cities             | San Francisco  |                         |
-| [Austin 311](https://data.austintexas.gov/d/xwdj-i9he) `austin-311`                                             | Cities             | Austin         |                         |
-| [New Orleans 311](https://data.nola.gov/d/2jgv-pqrq) `new-orleans-311`                                          | Cities             | New Orleans    |                         |
-| [On This Day: Events](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-events`        | Culture & Media    | Global         |                         |
-| [On This Day: Births](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-births`        | Culture & Media    | Global         |                         |
-| [On This Day: Deaths](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-deaths`        | Culture & Media    | Global         |                         |
-| [Most-Read Wikipedia Articles](https://wikimedia.org/api/rest_v1/#/Pageviews%20data) `wikipedia-most-read`      | Culture & Media    | Global         |                         |
-| [Public Holidays](https://date.nager.at/) `public-holidays`                                                     | Culture & Media    | Global         | jq                      |
-| [Holidays & Observances](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-holidays`   | Culture & Media    | Global         |                         |
-| [Hacker News Front Page](https://hn.algolia.com/api) `hacker-news`                                              | Culture & Media    | Global         |                         |
-| [SEC 8-K Filings](https://efts.sec.gov/LATEST/search-index?q=&forms=8-K) `sec-8k-filings`                       | Economy            | United States  |                         |
-| [US Public Debt](https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/) `us-debt`                         | Economy            | United States  |                         |
-| [MLB Games](https://statsapi.mlb.com/) `mlb`                                                                    | Sports             | North America  |                         |
-| [NHL Games](https://www.nhl.com/schedule) `nhl`                                                                 | Sports             | North America  |                         |
-| [NBA Games](https://www.espn.com/nba/schedule) `nba`                                                            | Sports             | North America  |                         |
-| [WNBA Games](https://www.espn.com/wnba/schedule) `wnba`                                                         | Sports             | North America  |                         |
-| [NFL Games](https://www.espn.com/nfl/schedule) `nfl`                                                            | Sports             | North America  |                         |
-| [Premier League](https://www.espn.com/eng.1/schedule) `premier-league`                                          | Sports             | Global         |                         |
-| [UEFA Champions League](https://www.espn.com/uefa.champions/schedule) `champions-league`                        | Sports             | Global         |                         |
-| [MLS](https://www.espn.com/usa.1/schedule) `mls`                                                                | Sports             | Global         |                         |
+| Source                                                                                                                               | Category           | Region                     | Notes                   |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | -------------------------- | ----------------------- |
+| [USGS Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) `usgs-earthquakes`                                                   | Earth & Space      | Global                     |                         |
+| [EMSC Earthquakes](https://www.seismicportal.eu/fdsn-wsevent.html) `emsc-earthquakes`                                                | Earth & Space      | Global                     |                         |
+| [Asteroid Close Approaches](https://ssd-api.jpl.nasa.gov/doc/cad.html) `jpl-close-approaches`                                        | Earth & Space      | Space                      |                         |
+| [Fireballs](https://ssd-api.jpl.nasa.gov/doc/fireball.html) `jpl-fireballs`                                                          | Earth & Space      | Global                     | jq                      |
+| [NASA Natural Events (EONET)](https://eonet.gsfc.nasa.gov/) `nasa-eonet`                                                             | Earth & Space      | Global                     | jq                      |
+| [Rocket Launches](https://thespacedevs.com/llapi) `rocket-launches`                                                                  | Earth & Space      | Global                     |                         |
+| [Moon Phases](https://aa.usno.navy.mil/data/api) `moon-phases`                                                                       | Earth & Space      | Global                     |                         |
+| [Sunrise, Sunset & Moon (NYC)](https://aa.usno.navy.mil/data/api) `sun-moon-nyc`                                                     | Earth & Space      | New York City              | jq                      |
+| [Tides at The Battery (NYC)](https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=8518750) `nyc-tides`                      | Earth & Space      | New York City              |                         |
+| [Severe Storm Reports](https://www.spc.noaa.gov/climo/reports/) `spc-storm-reports`                                                  | Earth & Space      | United States              | jq                      |
+| [iNaturalist Observations](https://www.inaturalist.org/observations) `inaturalist`                                                   | Earth & Space      | Global                     |                         |
+| [National Weather Service Alerts](https://www.weather.gov/documentation/services-web-api) `nws-alerts`                               | Earth & Space      | United States              |                         |
+| [Historic Earthquakes on This Day](https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search) `historic-earthquakes`            | Earth & Space      | Global                     |                         |
+| [Historic Tsunamis on This Day](https://www.ngdc.noaa.gov/hazel/view/hazards/tsunami/event-search) `historic-tsunamis`               | Earth & Space      | Global                     |                         |
+| [Spaceflight News](https://spaceflightnewsapi.net/) `spaceflight-news`                                                               | Earth & Space      | Global                     |                         |
+| [bioRxiv Preprints](https://api.biorxiv.org/) `biorxiv`                                                                              | Science & Research | Global                     | jq                      |
+| [medRxiv Preprints](https://api.biorxiv.org/) `medrxiv`                                                                              | Science & Research | Global                     | jq                      |
+| [Federal Register](https://www.federalregister.gov/developers/documentation/api/v1) `federal-register`                               | Government & Law   | United States              |                         |
+| [FEMA Disaster Declarations](https://www.fema.gov/about/openfema/data-sets) `fema-declarations`                                      | Government & Law   | United States              | jq                      |
+| [FEC Filings](https://api.open.fec.gov/developers/) `fec-filings`                                                                    | Government & Law   | United States              | key: `DATA_GOV_API_KEY` |
+| [UK House of Commons Votes](https://commonsvotes-api.parliament.uk/swagger/ui/index) `uk-commons-divisions`                          | Government & Law   | United Kingdom             |                         |
+| [UK Parliament Written Questions](https://questions-statements.parliament.uk/) `uk-written-questions`                                | Government & Law   | United Kingdom             |                         |
+| [Federal Register Public Inspection](https://www.federalregister.gov/public-inspection/current) `federal-register-public-inspection` | Government & Law   | United States              |                         |
+| [Regulations.gov Documents](https://open.gsa.gov/api/regulationsgov/) `regulations-gov`                                              | Government & Law   | United States              | key: `DATA_GOV_API_KEY` |
+| [FCC Filings](https://www.fcc.gov/ecfs/) `fcc-ecfs`                                                                                  | Government & Law   | United States              | key: `DATA_GOV_API_KEY` |
+| [GOV.UK Publications](https://www.gov.uk/search/all) `gov-uk-publications`                                                           | Government & Law   | United Kingdom             |                         |
+| [FDA Food Recalls](https://open.fda.gov/apis/food/enforcement/) `fda-food-recalls`                                                   | Health & Safety    | United States              |                         |
+| [FDA Drug Recalls](https://open.fda.gov/apis/drug/enforcement/) `fda-drug-recalls`                                                   | Health & Safety    | United States              |                         |
+| [FDA Medical Device Recalls](https://open.fda.gov/apis/device/recall/) `fda-device-recalls`                                          | Health & Safety    | United States              |                         |
+| [New Clinical Trials](https://clinicaltrials.gov/data-api/api) `clinical-trials`                                                     | Science & Research | Global                     |                         |
+| [Consumer Product Recalls](https://www.cpsc.gov/Recalls) `cpsc-recalls`                                                              | Health & Safety    | United States              |                         |
+| [Vehicle Recalls](https://www.nhtsa.gov/recalls) `nhtsa-recalls`                                                                     | Health & Safety    | United States              |                         |
+| [NYC Motor Vehicle Collisions](https://data.cityofnewyork.us/d/h9gi-nx95) `nyc-collisions`                                           | Health & Safety    | New York City              |                         |
+| [NYPD Shooting Incidents](https://data.cityofnewyork.us/d/5ucz-vwe8) `nyc-shootings`                                                 | Health & Safety    | New York City              |                         |
+| [NYC Restaurant Inspections](https://data.cityofnewyork.us/d/43nn-pn8j) `nyc-restaurant-inspections`                                 | Health & Safety    | New York City              |                         |
+| [Chicago Crimes](https://data.cityofchicago.org/d/ijzp-q8t2) `chicago-crimes`                                                        | Health & Safety    | Chicago                    |                         |
+| [San Francisco Police Incidents](https://data.sfgov.org/d/wg3w-h783) `sf-police-incidents`                                           | Health & Safety    | San Francisco              |                         |
+| [San Francisco Fire Calls](https://data.sfgov.org/d/nuek-vuh3) `sf-fire-calls`                                                       | Health & Safety    | San Francisco              |                         |
+| [Seattle Fire 911 Calls](https://data.seattle.gov/d/kzjm-xkqj) `seattle-fire-911`                                                    | Health & Safety    | Seattle                    |                         |
+| [Dallas Police Incidents](https://www.dallasopendata.com/d/qv6i-rri7) `dallas-police-incidents`                                      | Health & Safety    | Dallas                     |                         |
+| [Los Angeles Police Calls](https://data.lacity.org/d/xjgu-z4ju) `la-police-calls`                                                    | Health & Safety    | Los Angeles                |                         |
+| [Los Angeles Crime Reports](https://data.lacity.org/d/k7nn-b2ep) `la-police-crime`                                                   | Health & Safety    | Los Angeles                | jq                      |
+| [Seattle Police 911 Calls](https://data.seattle.gov/d/33kz-ixgy) `seattle-police-911`                                                | Health & Safety    | Seattle                    | jq                      |
+| [Seattle Crime Reports](https://data.seattle.gov/d/tazs-3rd5) `seattle-police-crime`                                                 | Health & Safety    | Seattle                    |                         |
+| [New Orleans Police Calls](https://data.nola.gov/d/es9j-6y5d) `new-orleans-police-calls`                                             | Health & Safety    | New Orleans                |                         |
+| [Cincinnati Police Calls](https://data.cincinnati-oh.gov/d/y8vb-stgi) `cincinnati-police-calls`                                      | Health & Safety    | Cincinnati                 |                         |
+| [Cincinnati Crime Reports](https://data.cincinnati-oh.gov/d/t9kw-3jfx) `cincinnati-crime`                                            | Health & Safety    | Cincinnati                 |                         |
+| [Kansas City Police Calls](https://data.kcmo.org/d/4cef-rqti) `kansas-city-police-calls`                                             | Health & Safety    | Kansas City                |                         |
+| [Montgomery County (MD) Crime](https://data.montgomerycountymd.gov/d/icn6-v9z3) `montgomery-county-crime`                            | Health & Safety    | Montgomery County, MD      |                         |
+| [Prince George’s County Crime](https://data.princegeorgescountymd.gov/d/xjru-idbe) `prince-georges-crime`                            | Health & Safety    | Prince George’s County, MD |                         |
+| [Baton Rouge Crime](https://data.brla.gov/d/6zc2-imdr) `baton-rouge-crime`                                                           | Health & Safety    | Baton Rouge                |                         |
+| [Gainesville Crime](https://data.cityofgainesville.org/d/gvua-xt9q) `gainesville-crime`                                              | Health & Safety    | Gainesville, FL            |                         |
+| [Honolulu Police Incidents](https://data.honolulu.gov/d/vg88-5rn5) `honolulu-police-incidents`                                       | Health & Safety    | Honolulu                   |                         |
+| [Austin Crime Reports](https://datahub.austintexas.gov/d/fdj4-gpfu) `austin-crime`                                                   | Health & Safety    | Austin                     |                         |
+| [NYC 311: Police Department](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-nypd`                                               | Cities             | New York City              |                         |
+| [NYC 311: Housing Preservation & Development](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-hpd`                               | Cities             | New York City              |                         |
+| [NYC 311: Sanitation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dsny`                                                      | Cities             | New York City              |                         |
+| [NYC 311: Transportation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dot`                                                   | Cities             | New York City              |                         |
+| [NYC 311: Environmental Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dep`                                         | Cities             | New York City              |                         |
+| [NYC 311: Health & Mental Hygiene](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dohmh`                                        | Cities             | New York City              |                         |
+| [NYC 311: Parks & Recreation](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dpr`                                               | Cities             | New York City              |                         |
+| [NYC 311: Buildings](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dob`                                                        | Cities             | New York City              |                         |
+| [NYC 311: Homeless Services](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dhs`                                                | Cities             | New York City              |                         |
+| [NYC 311: Taxi & Limousine Commission](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-tlc`                                      | Cities             | New York City              |                         |
+| [NYC 311: Consumer & Worker Protection](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-dcwp`                                    | Cities             | New York City              |                         |
+| [NYC 311: Economic Development Corp.](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-edc`                                       | Cities             | New York City              |                         |
+| [NYC 311: Education](https://data.cityofnewyork.us/d/erm2-nwe9) `nyc-311-doe`                                                        | Cities             | New York City              |                         |
+| [NYC Permitted Events](https://data.cityofnewyork.us/d/tvpp-9vvx) `nyc-permitted-events`                                             | Cities             | New York City              |                         |
+| [Chicago 311](https://data.cityofchicago.org/d/v6vf-nfxy) `chicago-311`                                                              | Cities             | Chicago                    |                         |
+| [San Francisco 311](https://data.sfgov.org/d/vw6y-z8j6) `sf-311`                                                                     | Cities             | San Francisco              |                         |
+| [Austin 311](https://data.austintexas.gov/d/xwdj-i9he) `austin-311`                                                                  | Cities             | Austin                     |                         |
+| [New Orleans 311](https://data.nola.gov/d/2jgv-pqrq) `new-orleans-311`                                                               | Cities             | New Orleans                |                         |
+| [Kansas City 311](https://data.kcmo.org/d/d4px-6rwg) `kansas-city-311`                                                               | Cities             | Kansas City                |                         |
+| [NYC Evictions](https://data.cityofnewyork.us/d/6z8x-wfk4) `nyc-evictions`                                                           | Cities             | New York City              |                         |
+| [San Francisco Building Permits](https://data.sfgov.org/d/i98e-djp9) `sf-building-permits`                                           | Cities             | San Francisco              |                         |
+| [Edmonton 311](https://data.edmonton.ca/d/q7ua-agfg) `edmonton-311`                                                                  | Cities             | Edmonton                   |                         |
+| [Calgary 311](https://data.calgary.ca/d/iahh-g8bj) `calgary-311`                                                                     | Cities             | Calgary                    |                         |
+| [Winnipeg 311](https://data.winnipeg.ca/d/u7f6-5326) `winnipeg-311`                                                                  | Cities             | Winnipeg                   |                         |
+| [On This Day: Events](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-events`                             | Culture & Media    | Global                     |                         |
+| [On This Day: Births](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-births`                             | Culture & Media    | Global                     |                         |
+| [On This Day: Deaths](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-deaths`                             | Culture & Media    | Global                     |                         |
+| [Most-Read Wikipedia Articles](https://wikimedia.org/api/rest_v1/#/Pageviews%20data) `wikipedia-most-read`                           | Culture & Media    | Global                     |                         |
+| [Public Holidays](https://date.nager.at/) `public-holidays`                                                                          | Culture & Media    | Global                     | jq                      |
+| [Holidays & Observances](https://en.wikipedia.org/wiki/Wikipedia:Selected_anniversaries) `wikipedia-holidays`                        | Culture & Media    | Global                     |                         |
+| [Hacker News Front Page](https://hn.algolia.com/api) `hacker-news`                                                                   | Culture & Media    | Global                     |                         |
+| [TV Schedule](https://www.tvmaze.com/api) `tv-schedule`                                                                              | Culture & Media    | United States              |                         |
+| [Streaming Releases](https://www.tvmaze.com/api) `streaming-premieres`                                                               | Culture & Media    | United States              |                         |
+| [Wikipedia Featured Content](https://en.wikipedia.org/wiki/Main_Page) `wikipedia-featured`                                           | Culture & Media    | Global                     | jq                      |
+| [SEC 8-K Filings](https://efts.sec.gov/LATEST/search-index?q=&forms=8-K) `sec-8k-filings`                                            | Economy            | United States              |                         |
+| [US Public Debt](https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/) `us-debt`                                              | Economy            | United States              |                         |
+| [Exchange Rates](https://frankfurter.dev/) `exchange-rates`                                                                          | Economy            | Global                     | jq                      |
+| [Treasury Daily Cash](https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/) `treasury-cash`                            | Economy            | United States              | jq                      |
+| [MLB Games](https://statsapi.mlb.com/) `mlb`                                                                                         | Sports             | North America              |                         |
+| [NHL Games](https://www.nhl.com/schedule) `nhl`                                                                                      | Sports             | North America              |                         |
+| [NBA Games](https://www.espn.com/nba/schedule) `nba`                                                                                 | Sports             | North America              |                         |
+| [WNBA Games](https://www.espn.com/wnba/schedule) `wnba`                                                                              | Sports             | North America              |                         |
+| [NFL Games](https://www.espn.com/nfl/schedule) `nfl`                                                                                 | Sports             | North America              |                         |
+| [Premier League](https://www.espn.com/eng.1/schedule) `premier-league`                                                               | Sports             | Global                     |                         |
+| [UEFA Champions League](https://www.espn.com/uefa.champions/schedule) `champions-league`                                             | Sports             | Global                     |                         |
+| [MLS](https://www.espn.com/usa.1/schedule) `mls`                                                                                     | Sports             | Global                     |                         |
+| [NWSL](https://www.espn.com/usa.nwsl/schedule) `nwsl`                                                                                | Sports             | Global                     |                         |
+| [La Liga](https://www.espn.com/esp.1/schedule) `la-liga`                                                                             | Sports             | Global                     |                         |
+| [Bundesliga](https://www.espn.com/ger.1/schedule) `bundesliga`                                                                       | Sports             | Global                     |                         |
+| [Serie A](https://www.espn.com/ita.1/schedule) `serie-a`                                                                             | Sports             | Global                     |                         |
+| [Ligue 1](https://www.espn.com/fra.1/schedule) `ligue-1`                                                                             | Sports             | Global                     |                         |
+| [UEFA Europa League](https://www.espn.com/uefa.europa/schedule) `europa-league`                                                      | Sports             | Global                     |                         |
+| [College Football](https://www.espn.com/college-football/schedule) `college-football`                                                | Sports             | North America              |                         |
+| [Men’s College Basketball](https://www.espn.com/mens-college-basketball/schedule) `mens-college-basketball`                          | Sports             | North America              |                         |
+| [Women’s College Basketball](https://www.espn.com/womens-college-basketball/schedule) `womens-college-basketball`                    | Sports             | North America              |                         |
+| [UFC Events](https://www.espn.com/ufc/schedule) `ufc`                                                                                | Sports             | Global                     |                         |
+| [Formula 1](https://www.espn.com/f1/schedule) `formula-1`                                                                            | Sports             | Global                     | jq                      |
 
 Data belongs to its publishers. Each source links to its terms and documentation.
 

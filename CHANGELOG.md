@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## `v3.3.0` - 2026-12-09
+
+48 new adapters, bringing the total to 111. Each one only adds an adapter; nothing in the engine changed.
+
+- Earth & Space: National Weather Service alerts, historic earthquakes and tsunamis on this day (NOAA NCEI), Spaceflight News
+- Science & Research: bioRxiv and medRxiv preprints
+- Government & Law: Federal Register public inspection, Regulations.gov documents, FCC filings (ECFS), GOV.UK publications
+- Health & Safety:
+  - consumer product recalls (CPSC) and vehicle recalls (NHTSA)
+  - police calls from Los Angeles, Seattle, New Orleans, Cincinnati and Kansas City
+  - crime reports from Los Angeles, Seattle, Cincinnati, Austin, Baton Rouge, Gainesville, Honolulu, and Montgomery and Prince George's counties in Maryland
+- Cities: 311 requests in Kansas City, Edmonton, Calgary and Winnipeg, NYC evictions, San Francisco building permits
+- Culture & Media: the US TV schedule and streaming releases (TVmaze), Wikipedia's featured article and picture of the day
+- Economy: dollar exchange rates (ECB, via Frankfurter), Treasury daily cash balance
+- Sports (ESPN): NWSL, La Liga, Bundesliga, Serie A, Ligue 1, UEFA Europa League, college football, men's and women's college basketball, UFC, Formula 1 sessions
+
 ## `v3.2.0` - 2026-12-08
 
 - New map view, alongside the timeline and the list (`v` cycles through all three):

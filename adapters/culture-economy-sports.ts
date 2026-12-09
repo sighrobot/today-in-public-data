@@ -288,17 +288,22 @@ const espn = (
   name: string,
   path: string,
   description: string,
+  /** Extra scoreboard params, e.g. `groups` to widen college sports to all of Division I. */
+  extra: Record<string, string | number> = {},
 ): Adapter => ({
   id,
   name,
   description,
   homepage: `https://www.espn.com/${path.split('/')[1]}/schedule`,
   category: 'Sports',
-  region: path.includes('soccer') ? 'Global' : 'North America',
+  region:
+    path.includes('soccer') || path.includes('racing') || path.includes('mma')
+      ? 'Global'
+      : 'North America',
   timezone: 'America/New_York',
   request: {
     url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`,
-    params: { dates: '{date:YYYYMMDD}', limit: 200 },
+    params: { dates: '{date:YYYYMMDD}', limit: 500, ...extra },
   },
   notes: 'Uses ESPN’s public, undocumented scoreboard feed.',
   map: {
@@ -390,4 +395,68 @@ export const sports: Adapter[] = [
     'UEFA Champions League matches.',
   ),
   espn('mls', 'MLS', 'soccer/usa.1', 'Major League Soccer matches.'),
+  espn(
+    'nwsl',
+    'NWSL',
+    'soccer/usa.nwsl',
+    'National Women’s Soccer League matches.',
+  ),
+  espn('la-liga', 'La Liga', 'soccer/esp.1', 'Spanish LaLiga matches.'),
+  espn(
+    'bundesliga',
+    'Bundesliga',
+    'soccer/ger.1',
+    'German Bundesliga matches.',
+  ),
+  espn('serie-a', 'Serie A', 'soccer/ita.1', 'Italian Serie A matches.'),
+  espn('ligue-1', 'Ligue 1', 'soccer/fra.1', 'French Ligue 1 matches.'),
+  espn(
+    'europa-league',
+    'UEFA Europa League',
+    'soccer/uefa.europa',
+    'UEFA Europa League matches.',
+  ),
+  espn(
+    'college-football',
+    'College Football',
+    'football/college-football',
+    'NCAA Division I FBS college football games.',
+    { groups: 80 },
+  ),
+  espn(
+    'mens-college-basketball',
+    'Men’s College Basketball',
+    'basketball/mens-college-basketball',
+    'NCAA Division I men’s basketball games.',
+    { groups: 50 },
+  ),
+  espn(
+    'womens-college-basketball',
+    'Women’s College Basketball',
+    'basketball/womens-college-basketball',
+    'NCAA Division I women’s basketball games.',
+    { groups: 50 },
+  ),
+  espn('ufc', 'UFC Events', 'mma/ufc', 'Ultimate Fighting Championship cards.'),
+  {
+    ...espn(
+      'formula-1',
+      'Formula 1',
+      'racing/f1',
+      'Formula 1 practice, qualifying, sprint and race sessions.',
+    ),
+    // One event per Grand Prix weekend; each session is a "competition".
+    jq: '[.events[] as $e | $e.competitions[] | {id, date, gp: $e.name, session: (.type.abbreviation // .type.text), circuit: .venue.fullName, status: .status.type.description, winner: ([.competitors[]? | select(.order == 1) | .athlete.displayName][0]), link: $e.links[0].href}]',
+    map: {
+      id: '{{id}}',
+      title: '{{gp}}: {{session}}',
+      time: '{{date}}',
+      url: '{{link}}',
+      fields: {
+        Circuit: '{{circuit}}',
+        Status: '{{status}}',
+        Leader: '{{winner}}',
+      },
+    },
+  },
 ]
