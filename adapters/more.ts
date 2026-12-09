@@ -38,6 +38,53 @@ const WMO_CODES =
   '71=Light snow,73=Snow,75=Heavy snow,77=Snow grains,80=Showers,81=Showers,82=Heavy showers,' +
   '85=Snow showers,86=Heavy snow showers,95=Thunderstorms,96=Thunderstorms with hail,99=Thunderstorms with hail'
 
+/** Multi-state lottery results published by New York on data.ny.gov. */
+const lottery = (
+  id: string,
+  name: string,
+  description: string,
+  dataset: string,
+  fields: Record<string, string>,
+): Adapter =>
+  socrata({
+    id,
+    name,
+    description,
+    category: 'Culture & Media',
+    region: 'United States',
+    timezone: 'America/New_York',
+    domain: 'data.ny.gov',
+    dataset,
+    dateField: 'draw_date',
+    map: {
+      id: '{{draw_date|slice:0:10}}',
+      title: `${name}: {{winning_numbers}}`,
+      fields,
+    },
+  })
+
+/** EDGAR full-text search: [id, name, forms, description]. */
+const SEC_FORMS: Array<[string, string, string, string]> = [
+  [
+    'sec-ipo-filings',
+    'SEC IPO Registrations',
+    'S-1,F-1,S-1/A,F-1/A',
+    'Registration statements for initial public offerings (S-1 and F-1, with amendments).',
+  ],
+  [
+    'sec-annual-reports',
+    'SEC Annual Reports',
+    '10-K,20-F,40-F',
+    'Annual reports filed by public companies (10-K, 20-F, 40-F).',
+  ],
+  [
+    'sec-activist-stakes',
+    'SEC Activist Stakes',
+    'SCHEDULE 13D,SCHEDULE 13D/A,SC 13D,SC 13D/A',
+    'Schedule 13D filings: investors taking 5%+ stakes with plans to influence a company.',
+  ],
+]
+
 export const moreEarthSpace: Adapter[] = [
   {
     id: 'nws-alerts',
@@ -341,6 +388,70 @@ export const moreEarthSpace: Adapter[] = [
       },
     },
   },
+  {
+    id: 'world-air-quality',
+    name: 'Air Quality in World Cities',
+    description:
+      'Peak US AQI and average fine particulates (PM2.5) in 20 major cities, from Open-Meteo’s CAMS model.',
+    homepage: 'https://open-meteo.com/en/docs/air-quality-api',
+    category: 'Earth & Space',
+    region: 'Global',
+    request: {
+      url: 'https://air-quality-api.open-meteo.com/v1/air-quality',
+      params: {
+        latitude: WEATHER_CITIES.map((c) => c[1]).join(','),
+        longitude: WEATHER_CITIES.map((c) => c[2]).join(','),
+        hourly: 'us_aqi,pm2_5',
+        start_date: '{date}',
+        end_date: '{date}',
+        timezone: 'auto',
+      },
+    },
+    jq: `${JSON.stringify(WEATHER_CITIES.map((c) => c[0]))} as $names
+      | [to_entries[] | .key as $i | .value | {city: $names[$i], lat: .latitude, lon: .longitude,
+          aqi: ([.hourly.us_aqi[] | select(. != null)] | max),
+          pm25: ([.hourly.pm2_5[] | select(. != null)] | if length > 0 then add / length else null end)}
+        | select(.aqi != null)
+        | .level = (if .aqi <= 50 then "good" elif .aqi <= 100 then "moderate"
+            elif .aqi <= 150 then "unhealthy for sensitive groups" elif .aqi <= 200 then "unhealthy"
+            elif .aqi <= 300 then "very unhealthy" else "hazardous" end)]`,
+    window: 'none',
+    notes: 'Modelled, not measured.',
+    map: {
+      id: '{{city}}',
+      title: '{{city}}: AQI {{aqi}}, {{level}}',
+      fields: {
+        'Peak US AQI': '{{aqi}}',
+        'Mean PM2.5': '{{pm25|fixed:1}} µg/m³',
+      },
+      lat: '{{lat}}',
+      lon: '{{lon}}',
+    },
+  },
+  {
+    id: 'solar-flares',
+    name: 'Solar Flares',
+    description: 'X-ray flares on the Sun detected by NOAA’s GOES satellites.',
+    homepage: 'https://www.swpc.noaa.gov/products/goes-x-ray-flux',
+    category: 'Earth & Space',
+    region: 'Space',
+    request: {
+      url: 'https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json',
+    },
+    notes: 'The last 7 days only.',
+    map: {
+      id: '{{begin_time}}',
+      title: '{{max_class}} solar flare',
+      time: '{{begin_time}}',
+      end: '{{end_time}}',
+      fields: {
+        Peak: '{{max_time|slice:11:16}} UTC',
+        'Peak class': '{{max_class}}',
+        'Start class': '{{begin_class}}',
+        Satellite: 'GOES-{{satellite}}',
+      },
+    },
+  },
 ]
 
 const preprints = (
@@ -392,6 +503,96 @@ export const moreScience: Adapter[] = [
     'medRxiv Preprints',
     'New and revised health-science preprints posted to medRxiv.',
   ),
+  {
+    id: 'nvd-cves',
+    name: 'New CVEs',
+    description:
+      'Software vulnerabilities published to the National Vulnerability Database.',
+    homepage: 'https://nvd.nist.gov/developers/vulnerabilities',
+    category: 'Science & Research',
+    region: 'Global',
+    request: {
+      url: 'https://services.nvd.nist.gov/rest/json/cves/2.0',
+      params: {
+        pubStartDate: '{date}T00:00:00.000Z',
+        pubEndDate: '{date+1}T00:00:00.000Z',
+        resultsPerPage: 2000,
+      },
+    },
+    notes: 'The first 2,000 CVEs of the day.',
+    map: {
+      items: 'vulnerabilities',
+      id: '{{cve.id}}',
+      title: '{{cve.id}}: {{cve.descriptions.0.value|truncate:100}}',
+      time: '{{cve.published}}',
+      url: 'https://nvd.nist.gov/vuln/detail/{{cve.id}}',
+      body: '{{cve.descriptions.0.value}}',
+      fields: {
+        'CVSS 3.1':
+          '{{cve.metrics.cvssMetricV31.0.cvssData.baseScore}} {{cve.metrics.cvssMetricV31.0.cvssData.baseSeverity|lower}}',
+        'CVSS 4.0':
+          '{{cve.metrics.cvssMetricV40.0.cvssData.baseScore}} {{cve.metrics.cvssMetricV40.0.cvssData.baseSeverity|lower}}',
+        Weakness: '{{cve.weaknesses.0.description.0.value}}',
+        Source: '{{cve.sourceIdentifier}}',
+      },
+    },
+  },
+  {
+    id: 'cisa-kev',
+    name: 'Known Exploited Vulnerabilities',
+    description:
+      'Vulnerabilities CISA added to its catalog of flaws being exploited in the wild.',
+    homepage: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+    category: 'Science & Research',
+    region: 'Global',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
+    },
+    jq: '[.vulnerabilities[] | select(.dateAdded == $date)]',
+    map: {
+      id: '{{cveID}}',
+      title: '{{cveID}}: {{vulnerabilityName}}',
+      url: 'https://nvd.nist.gov/vuln/detail/{{cveID}}',
+      body: '{{shortDescription}}',
+      fields: {
+        Vendor: '{{vendorProject}}',
+        Product: '{{product}}',
+        'Fix by': '{{dueDate}}',
+        Ransomware: '{{knownRansomwareCampaignUse}}',
+        Action: '{{requiredAction}}',
+      },
+    },
+  },
+  {
+    id: 'github-advisories',
+    name: 'GitHub Security Advisories',
+    description:
+      'Reviewed advisories for open-source packages (npm, PyPI, Go, Maven…) in the GitHub Advisory Database.',
+    homepage: 'https://github.com/advisories',
+    category: 'Science & Research',
+    region: 'Global',
+    request: {
+      url: 'https://api.github.com/advisories',
+      params: { published: '{date}', per_page: 100 },
+    },
+    notes:
+      'The first 100 advisories. GitHub allows 60 anonymous requests an hour.',
+    map: {
+      id: '{{ghsa_id}}',
+      title: '{{summary}}',
+      time: '{{published_at}}',
+      url: '{{html_url}}',
+      body: '{{description|truncate:1200}}',
+      fields: {
+        Severity: '{{severity|capitalize}}',
+        Package: '{{vulnerabilities.0.package.name}}',
+        Ecosystem: '{{vulnerabilities.0.package.ecosystem}}',
+        CVE: '{{cve_id}}',
+        Advisory: '{{ghsa_id}}',
+      },
+    },
+  },
 ]
 
 export const moreGovernment: Adapter[] = [
@@ -551,6 +752,85 @@ export const moreGovernment: Adapter[] = [
         'Not content': '{{authoritativeNotContentCount}}',
         'Government won': '{{isGovernmentWin|yesno}}',
         Division: 'No. {{number}}',
+      },
+    },
+  },
+  {
+    id: 'federal-register-effective',
+    name: 'Rules Taking Effect',
+    description:
+      'Federal Register documents with an effective date of that day.',
+    homepage: 'https://www.federalregister.gov/developers/documentation/api/v1',
+    category: 'Government & Law',
+    region: 'United States',
+    request: {
+      url: 'https://www.federalregister.gov/api/v1/documents.json?fields[]=document_number&fields[]=title&fields[]=type&fields[]=abstract&fields[]=html_url&fields[]=publication_date&fields[]=agencies',
+      params: { 'conditions[effective_date][is]': '{date}', per_page: 1000 },
+    },
+    map: {
+      items: 'results',
+      id: '{{document_number}}',
+      title: '{{title}}',
+      url: '{{html_url}}',
+      body: '{{abstract}}',
+      fields: {
+        Type: '{{type}}',
+        Agencies: '{{agencies|pluck:name|join}}',
+        Published: '{{publication_date}}',
+        Document: '{{document_number}}',
+      },
+    },
+  },
+  {
+    id: 'federal-register-comments-closing',
+    name: 'Comment Periods Closing',
+    description:
+      'Proposed rules and notices whose public comment period ends that day.',
+    homepage: 'https://www.federalregister.gov/developers/documentation/api/v1',
+    category: 'Government & Law',
+    region: 'United States',
+    request: {
+      url: 'https://www.federalregister.gov/api/v1/documents.json?fields[]=document_number&fields[]=title&fields[]=type&fields[]=abstract&fields[]=html_url&fields[]=publication_date&fields[]=agencies&fields[]=regulations_dot_gov_url',
+      params: { 'conditions[comment_date][is]': '{date}', per_page: 1000 },
+    },
+    map: {
+      items: 'results',
+      id: '{{document_number}}',
+      title: '{{title}}',
+      url: '{{regulations_dot_gov_url ?? html_url}}',
+      body: '{{abstract}}',
+      fields: {
+        Type: '{{type}}',
+        Agencies: '{{agencies|pluck:name|join}}',
+        Published: '{{publication_date}}',
+        Document: '{{document_number}}',
+      },
+    },
+  },
+  {
+    id: 'uk-written-statements',
+    name: 'UK Written Ministerial Statements',
+    description:
+      'Statements ministers made to the House of Commons and House of Lords in writing.',
+    homepage: 'https://questions-statements.parliament.uk/written-statements',
+    category: 'Government & Law',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://questions-statements-api.parliament.uk/api/writtenstatements/statements',
+      params: { madeWhenFrom: '{date}', madeWhenTo: '{date}', take: 200 },
+    },
+    map: {
+      items: 'results',
+      id: '{{value.id}}',
+      title: '{{value.title}}',
+      time: '{{value.dateMade|slice:0:10}}',
+      url: 'https://questions-statements.parliament.uk/written-statements/detail/{{value.dateMade|slice:0:10}}/{{value.uin}}',
+      body: '{{value.text|text}}',
+      fields: {
+        House: '{{value.house}}',
+        Department: '{{value.answeringBodyName}}',
+        Reference: '{{value.uin}}',
       },
     },
   },
@@ -838,6 +1118,115 @@ export const moreCulture: Adapter[] = [
       },
     },
   },
+  {
+    id: 'stack-overflow',
+    name: 'Stack Overflow Questions',
+    description:
+      'The 100 highest-voted Stack Overflow questions asked that day.',
+    homepage: 'https://stackoverflow.com/questions',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://api.stackexchange.com/2.3/questions',
+      params: {
+        fromdate: '{date:unix}',
+        todate: '{date+1:unix}',
+        order: 'desc',
+        sort: 'votes',
+        site: 'stackoverflow',
+        pagesize: 100,
+      },
+    },
+    notes: 'Anonymous use is limited to 300 requests a day.',
+    map: {
+      items: 'items',
+      id: '{{question_id}}',
+      title: '{{title|text}}',
+      time: '{{creation_date}}',
+      url: '{{link}}',
+      fields: {
+        Score: '{{score}}',
+        Answers: '{{answer_count}}',
+        Views: '{{view_count|number}}',
+        Tags: '{{tags|join}}',
+        Answered: '{{is_answered|yesno}}',
+      },
+    },
+  },
+  lottery(
+    'powerball',
+    'Powerball',
+    'Powerball winning numbers; the last number is the Powerball.',
+    'd6yy-54nr',
+    {
+      'Power Play': '{{multiplier}}×',
+      'Double Play': '{{double_play_winning_numbers}}',
+    },
+  ),
+  lottery(
+    'mega-millions',
+    'Mega Millions',
+    'Mega Millions winning numbers and Mega Ball.',
+    '5xaw-6ayf',
+    { 'Mega Ball': '{{mega_ball}}' },
+  ),
+  lottery(
+    'millionaire-for-life',
+    'Millionaire for Life',
+    'Millionaire for Life winning numbers and Millionaire Ball.',
+    'a4w9-a3tp',
+    { 'Millionaire Ball': '{{mill_ball}}' },
+  ),
+  socrata({
+    id: 'ny-quick-draw',
+    name: 'NY Quick Draw',
+    description:
+      'New York Lottery’s keno-style game, drawn every four minutes.',
+    category: 'Culture & Media',
+    region: 'New York',
+    timezone: 'America/New_York',
+    domain: 'data.ny.gov',
+    dataset: '7sqk-ycpk',
+    dateField: 'draw_date',
+    map: {
+      id: '{{draw_number}}',
+      title: 'Quick Draw: {{winning_numbers}}',
+      time: '{{draw_date|slice:0:10}}T{{draw_time}}',
+      fields: {
+        Extra: '{{extra_multiplier|round}}×',
+        'Money Dots':
+          '{{money_dots_winning_number}} ({{money_dots_prize_amount}})',
+        Draw: '{{draw_number}}',
+      },
+    },
+  }),
+  {
+    id: 'ny-lottery',
+    name: 'NY Lottery Draws',
+    description:
+      'New York Lottery’s Numbers, Win 4, Take 5, Lotto and Pick 10 results.',
+    homepage: 'https://data.ny.gov/browse?q=lottery',
+    category: 'Culture & Media',
+    region: 'New York',
+    timezone: 'America/New_York',
+    request: {
+      url: ['hsys-3def', 'dg63-4siq', '6nbc-h7bj', 'bycu-cw7c'].map(
+        (d) =>
+          `https://data.ny.gov/resource/${d}.json?$where=draw_date='{date}T00:00:00'`,
+      ),
+    },
+    jq: `[(.[0][]? | ({game: "Numbers (midday)", numbers: .midday_daily}, {game: "Numbers (evening)", numbers: .evening_daily},
+        {game: "Win 4 (midday)", numbers: .midday_win_4}, {game: "Win 4 (evening)", numbers: .evening_win_4})),
+      (.[1][]? | ({game: "Take 5 (midday)", numbers: .midday_winning_numbers}, {game: "Take 5 (evening)", numbers: .evening_winning_numbers})),
+      (.[2][]? | {game: "Lotto", numbers: .winning_numbers, bonus}),
+      (.[3][]? | {game: "Pick 10", numbers: .winning_numbers})] | map(select(.numbers != null))`,
+    window: 'none',
+    map: {
+      id: '{{game}}',
+      title: '{{game}}: {{numbers}}',
+      fields: { Bonus: '{{bonus}}' },
+    },
+  },
 ]
 
 const CURRENCIES = [
@@ -947,4 +1336,142 @@ export const moreEconomy: Adapter[] = [
       },
     },
   },
+  {
+    id: 'nyfed-rates',
+    name: 'Fed Reference Rates',
+    description:
+      'Overnight benchmark rates published by the New York Fed: EFFR, OBFR, SOFR, BGCR and TGCR.',
+    homepage: 'https://www.newyorkfed.org/markets/reference-rates',
+    category: 'Economy',
+    region: 'United States',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://markets.newyorkfed.org/api/rates/all/search.json',
+      params: { startDate: '{date}', endDate: '{date}' },
+    },
+    notes: 'Published the next business morning.',
+    map: {
+      items: 'refRates',
+      id: '{{type}}',
+      title: '{{type}}: {{percentRate}}%',
+      time: '{{effectiveDate}}',
+      fields: {
+        Volume: '${{volumeInBillions}}B',
+        '1st percentile': '{{percentPercentile1}}%',
+        '99th percentile': '{{percentPercentile99}}%',
+        'Fed target': '{{targetRateFrom}}–{{targetRateTo}}%',
+      },
+    },
+  },
+  {
+    id: 'bank-changes',
+    name: 'Bank Mergers & Changes',
+    description:
+      'Mergers, new charters, failures, name changes and branch changes at FDIC-insured banks.',
+    homepage: 'https://banks.data.fdic.gov/bankfind-suite/oscr',
+    category: 'Economy',
+    region: 'United States',
+    request: {
+      url: 'https://api.fdic.gov/banks/history',
+      params: {
+        filters: 'EFFDATE:["{date}" TO "{date}"]',
+        limit: 1000,
+      },
+    },
+    map: {
+      items: 'data',
+      id: '{{data.ID ?? data.TRANSNUM}}',
+      title:
+        '{{data.CHANGECODE_DESC}}: {{data.INSTNAME ?? data.ACQ_INSTNAME ?? data.OUT_INSTNAME}}',
+      fields: {
+        Acquirer: '{{data.ACQ_INSTNAME}}',
+        'Acquired bank': '{{data.OUT_INSTNAME}}',
+        'Former name': '{{data.FRM_INSTNAME}}',
+        Office: '{{data.OFF_PNAME}}',
+        Place: '{{data.PCITY|suffix:", "}}{{data.PSTALP}}',
+        FDIC: '{{data.CERT|prefix:"Cert "}}',
+      },
+    },
+  },
+  {
+    id: 'bitcoin-price',
+    name: 'Bitcoin Price',
+    description: 'Hourly bitcoin–dollar candles from the Kraken exchange.',
+    homepage: 'https://docs.kraken.com/api/docs/rest-api/get-ohlc-data',
+    category: 'Economy',
+    region: 'Global',
+    request: {
+      url: 'https://api.kraken.com/0/public/OHLC',
+      params: { pair: 'XBTUSD', interval: 60, since: '{date:unix}' },
+    },
+    jq: '[.result.XXBTZUSD[]? | {t: .[0], o: .[1], h: .[2], l: .[3], c: .[4], v: .[6]}]',
+    notes: 'Kraken serves the last 30 days only.',
+    map: {
+      id: '{{t}}',
+      title: 'BTC ${{c|number:0}}',
+      time: '{{t}}',
+      end: '{{t|add:3600}}',
+      fields: {
+        Open: '${{o|number:0}}',
+        High: '${{h|number:0}}',
+        Low: '${{l|number:0}}',
+        Close: '${{c|number:0}}',
+        Volume: '{{v|fixed:2}} BTC',
+      },
+    },
+  },
+  {
+    id: 'bitcoin-blocks',
+    name: 'Bitcoin Blocks',
+    description: 'Blocks added to the bitcoin blockchain.',
+    homepage: 'https://www.blockchain.com/explorer',
+    category: 'Economy',
+    region: 'Global',
+    request: {
+      // The endpoint answers with the blocks of the day *before* the timestamp.
+      url: 'https://blockchain.info/blocks/{date+1:ms}?format=json',
+    },
+    map: {
+      id: '{{hash}}',
+      title: 'Block {{height|number}}',
+      time: '{{time}}',
+      url: 'https://mempool.space/block/{{hash}}',
+      fields: { Height: '{{height}}', Hash: '{{hash}}' },
+    },
+  },
+  ...SEC_FORMS.map(([id, name, forms, description]): Adapter => ({
+    id,
+    name,
+    description,
+    homepage: `https://efts.sec.gov/LATEST/search-index?q=&forms=${forms}`,
+    category: 'Economy',
+    region: 'United States',
+    request: {
+      url: 'https://efts.sec.gov/LATEST/search-index',
+      params: {
+        q: '',
+        dateRange: 'custom',
+        startdt: '{date}',
+        enddt: '{date}',
+        forms,
+      },
+      headers: {
+        'user-agent': 'today-in-public-data (https://publicdata.today)',
+      },
+    },
+    notes: 'EDGAR full-text search returns the first 100 filings.',
+    map: {
+      items: 'hits.hits',
+      id: '{{_id}}',
+      title: '{{_source.display_names.0|before:"(CIK"|trim}}: {{_source.form}}',
+      time: '{{_source.file_date}}',
+      url: 'https://www.sec.gov/Archives/edgar/data/{{_source.ciks.0|round}}/{{_source.adsh|replace:-:}}/{{_id|after:":"}}',
+      fields: {
+        Filers: '{{_source.display_names|join:"; "}}',
+        Form: '{{_source.form}}',
+        Location: '{{_source.biz_locations|join}}',
+        Industry: '{{_source.sics|join}}',
+      },
+    },
+  })),
 ]

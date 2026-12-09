@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## `v3.5.0` - 2026-12-09
+
+36 more adapters, bringing the total to 190. Again, each one only adds an adapter.
+
+- Earth & Space: air quality in 20 world cities (Open-Meteo), solar flares (NOAA GOES)
+- Science & Research: new CVEs (NVD), CISA's known exploited vulnerabilities, GitHub security advisories
+- Government & Law:
+  - Federal Register rules taking effect and comment periods closing
+  - UK written ministerial statements
+- Health & Safety:
+  - fire and EMS calls in Winnipeg, Montgomery County (MD) and Everett (WA)
+  - Bloomington (IN) police calls
+  - Austin traffic incidents
+  - traffic crashes in Chicago, Austin, San Francisco and Somerville
+- Cities:
+  - San Francisco eviction notices
+  - NYC housing violations and the City Record
+  - Calgary building permits
+  - Chicago business licenses and food inspections
+- Culture & Media: Stack Overflow's top questions, Powerball, Mega Millions, Millionaire for Life, NY Quick Draw and other NY Lottery draws
+- Economy:
+  - New York Fed reference rates (EFFR, SOFR…)
+  - FDIC bank mergers and changes
+  - hourly bitcoin price and bitcoin blocks
+  - SEC IPO registrations, annual reports and activist (13D) stakes
+
 ## `v3.4.0` - 2026-12-09
 
 43 more adapters, bringing the total to 154. As before, each one only adds an adapter.
