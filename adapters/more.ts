@@ -6,6 +6,38 @@ const DATA_GOV_KEY = {
   signup: 'https://api.data.gov/signup/',
 }
 
+/** City, latitude, longitude. */
+const WEATHER_CITIES: Array<[string, number, number]> = [
+  ['New York', 40.71, -74.01],
+  ['Los Angeles', 34.05, -118.24],
+  ['Chicago', 41.88, -87.63],
+  ['Mexico City', 19.43, -99.13],
+  ['São Paulo', -23.55, -46.63],
+  ['Buenos Aires', -34.6, -58.38],
+  ['London', 51.51, -0.13],
+  ['Paris', 48.86, 2.35],
+  ['Berlin', 52.52, 13.4],
+  ['Moscow', 55.76, 37.62],
+  ['Istanbul', 41.01, 28.98],
+  ['Cairo', 30.04, 31.24],
+  ['Lagos', 6.52, 3.38],
+  ['Nairobi', -1.29, 36.82],
+  ['Dubai', 25.2, 55.27],
+  ['Delhi', 28.61, 77.21],
+  ['Beijing', 39.9, 116.4],
+  ['Tokyo', 35.68, 139.69],
+  ['Jakarta', -6.21, 106.85],
+  ['Sydney', -33.87, 151.21],
+]
+
+/** WMO weather interpretation codes, as a `lookup` table. */
+const WMO_CODES =
+  '0=Clear,1=Mostly clear,2=Partly cloudy,3=Overcast,45=Fog,48=Freezing fog,' +
+  '51=Light drizzle,53=Drizzle,55=Heavy drizzle,56=Freezing drizzle,57=Freezing drizzle,' +
+  '61=Light rain,63=Rain,65=Heavy rain,66=Freezing rain,67=Freezing rain,' +
+  '71=Light snow,73=Snow,75=Heavy snow,77=Snow grains,80=Showers,81=Showers,82=Heavy showers,' +
+  '85=Snow showers,86=Heavy snow showers,95=Thunderstorms,96=Thunderstorms with hail,99=Thunderstorms with hail'
+
 export const moreEarthSpace: Adapter[] = [
   {
     id: 'nws-alerts',
@@ -130,6 +162,183 @@ export const moreEarthSpace: Adapter[] = [
       image: '{{image_url}}',
       body: '{{summary}}',
       fields: { Site: '{{news_site}}' },
+    },
+  },
+  {
+    id: 'nasa-epic',
+    name: 'Earth from DSCOVR (EPIC)',
+    description:
+      'Full-disc pictures of the sunlit Earth from NASA’s EPIC camera, a million miles away.',
+    homepage: 'https://epic.gsfc.nasa.gov/',
+    category: 'Earth & Space',
+    region: 'Global',
+    request: { url: 'https://epic.gsfc.nasa.gov/api/natural/date/{date}' },
+    notes: 'Pictures appear a day or two later.',
+    map: {
+      id: '{{identifier}}',
+      title:
+        'Earth centred on {{centroid_coordinates.lat|fixed:1}}°, {{centroid_coordinates.lon|fixed:1}}°',
+      time: '{{date}}',
+      url: 'https://epic.gsfc.nasa.gov/archive/natural/{{date|slice:0:4}}/{{date|slice:5:7}}/{{date|slice:8:10}}/png/{{image}}.png',
+      image:
+        'https://epic.gsfc.nasa.gov/archive/natural/{{date|slice:0:4}}/{{date|slice:5:7}}/{{date|slice:8:10}}/thumbs/{{image}}.jpg',
+      body: '{{caption}}',
+      lat: '{{centroid_coordinates.lat}}',
+      lon: '{{centroid_coordinates.lon}}',
+    },
+  },
+  {
+    id: 'wildfires',
+    name: 'US Wildfires',
+    description:
+      'Wildfires and prescribed burns reported to the national interagency fire system (WFIGS).',
+    homepage:
+      'https://data-nifc.opendata.arcgis.com/datasets/nifc::wfigs-incident-locations-current',
+    category: 'Earth & Space',
+    region: 'United States',
+    timezone: 'America/Denver',
+    request: {
+      url: 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query',
+      params: {
+        // A wider UTC range; the day is cut in Mountain time afterwards.
+        where:
+          "FireDiscoveryDateTime >= DATE '{date-1}' AND FireDiscoveryDateTime < DATE '{date+2}'",
+        outFields:
+          'IrwinID,IncidentName,IncidentTypeCategory,FireDiscoveryDateTime,IncidentSize,FireCause,POOCounty,POOState,POOProtectingAgency,PercentContained,InitialLatitude,InitialLongitude',
+        f: 'json',
+        resultRecordCount: 2000,
+      },
+    },
+    notes: 'Covers the current fire year.',
+    map: {
+      items: 'features',
+      id: '{{attributes.IrwinID}}',
+      title:
+        '{{attributes.IncidentName|title}} {{attributes.IncidentTypeCategory|lookup:WF=Fire,RX=Prescribed burn,CX=Complex}}',
+      time: '{{attributes.FireDiscoveryDateTime}}',
+      fields: {
+        Size: '{{attributes.IncidentSize|number|suffix:" acres"}}',
+        Contained: '{{attributes.PercentContained|suffix:%}}',
+        Cause: '{{attributes.FireCause}}',
+        County: '{{attributes.POOCounty}}',
+        State: '{{attributes.POOState|after:US-}}',
+        Agency: '{{attributes.POOProtectingAgency}}',
+      },
+      lat: '{{attributes.InitialLatitude}}',
+      lon: '{{attributes.InitialLongitude}}',
+    },
+  },
+  {
+    id: 'gbif-observations',
+    name: 'Biodiversity Observations (GBIF)',
+    description:
+      'Photographed occurrences of species worldwide, pooled by GBIF from eBird, iNaturalist, museums and surveys.',
+    homepage: 'https://www.gbif.org/occurrence/search',
+    category: 'Earth & Space',
+    region: 'Global',
+    request: {
+      url: 'https://api.gbif.org/v1/occurrence/search',
+      params: { eventDate: '{date}', mediaType: 'StillImage', limit: 300 },
+    },
+    notes:
+      'The first 300 records with a photo. Records keep arriving for weeks.',
+    map: {
+      items: 'results',
+      id: '{{key}}',
+      title: '{{vernacularName ?? species ?? scientificName}}',
+      time: '{{eventDate}}',
+      url: 'https://www.gbif.org/occurrence/{{key}}',
+      image: '{{media.0.identifier}}',
+      fields: {
+        Species: '{{scientificName}}',
+        Kingdom: '{{kingdom}}',
+        Country: '{{country}}',
+        Locality: '{{locality ?? stateProvince}}',
+        By: '{{recordedBy}}',
+        Dataset: '{{datasetName}}',
+      },
+      lat: '{{decimalLatitude}}',
+      lon: '{{decimalLongitude}}',
+    },
+  },
+  {
+    id: 'world-weather',
+    name: 'Weather in World Cities',
+    description:
+      'Daily high, low, precipitation and conditions in 20 major cities, from Open-Meteo.',
+    homepage: 'https://open-meteo.com/',
+    category: 'Earth & Space',
+    region: 'Global',
+    request: {
+      url: 'https://api.open-meteo.com/v1/forecast',
+      params: {
+        latitude: WEATHER_CITIES.map((c) => c[1]).join(','),
+        longitude: WEATHER_CITIES.map((c) => c[2]).join(','),
+        daily:
+          'temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,wind_speed_10m_max',
+        start_date: '{date}',
+        end_date: '{date}',
+        timezone: 'auto',
+      },
+    },
+    jq: `${JSON.stringify(WEATHER_CITIES.map((c) => c[0]))} as $names
+      | [to_entries[] | .key as $i | .value | {city: $names[$i], lat: .latitude, lon: .longitude,
+          hi: .daily.temperature_2m_max[0], lo: .daily.temperature_2m_min[0],
+          rain: .daily.precipitation_sum[0], code: .daily.weather_code[0],
+          wind: .daily.wind_speed_10m_max[0]} | select(.hi != null)]`,
+    window: 'none',
+    notes: 'Forecasts for future days; model analysis for past ones.',
+    map: {
+      id: '{{city}}',
+      title: `{{city}}: {{hi|round}}° / {{lo|round}}°C, {{code|lookup:${WMO_CODES}}}`,
+      fields: {
+        High: '{{hi}} °C',
+        Low: '{{lo}} °C',
+        Precipitation: '{{rain}} mm',
+        'Max wind': '{{wind}} km/h',
+      },
+      lat: '{{lat}}',
+      lon: '{{lon}}',
+    },
+  },
+  {
+    id: 'nyc-weather',
+    name: 'Hourly Weather (NYC)',
+    description:
+      'Hour-by-hour temperature, precipitation and conditions in New York City, from Open-Meteo.',
+    homepage: 'https://open-meteo.com/',
+    category: 'Earth & Space',
+    region: 'New York City',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://api.open-meteo.com/v1/forecast',
+      params: {
+        latitude: 40.7128,
+        longitude: -74.006,
+        hourly:
+          'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',
+        temperature_unit: 'fahrenheit',
+        wind_speed_unit: 'mph',
+        precipitation_unit: 'inch',
+        start_date: '{date}',
+        end_date: '{date}',
+        timezone: 'America/New_York',
+      },
+    },
+    jq: `.hourly as $h | [range(0; $h.time | length) | {time: $h.time[.],
+      temp: $h.temperature_2m[.], feels: $h.apparent_temperature[.],
+      rain: $h.precipitation[.], code: $h.weather_code[.], wind: $h.wind_speed_10m[.]}
+      | select(.temp != null)]`,
+    map: {
+      id: '{{time}}',
+      title: `{{temp|round}}°F, {{code|lookup:${WMO_CODES}}}`,
+      time: '{{time}}',
+      end: '{{time}}',
+      fields: {
+        'Feels like': '{{feels|round}} °F',
+        Precipitation: '{{rain}} in',
+        Wind: '{{wind|round}} mph',
+      },
     },
   },
 ]
@@ -316,6 +525,35 @@ export const moreGovernment: Adapter[] = [
       },
     },
   },
+  {
+    id: 'uk-lords-divisions',
+    name: 'UK House of Lords Votes',
+    description: 'Recorded divisions (votes) in the House of Lords.',
+    homepage: 'https://lordsvotes-api.parliament.uk/index.html',
+    category: 'Government & Law',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://lordsvotes-api.parliament.uk/data/Divisions/search',
+      params: {
+        'queryParameters.startDate': '{date}',
+        'queryParameters.endDate': '{date}',
+      },
+    },
+    map: {
+      id: '{{divisionId}}',
+      title: '{{title}}',
+      time: '{{remoteVotingStart ?? date}}',
+      url: 'https://votes.parliament.uk/votes/lords/division/{{divisionId}}',
+      body: '{{amendmentMotionNotes|text}}',
+      fields: {
+        Content: '{{authoritativeContentCount}}',
+        'Not content': '{{authoritativeNotContentCount}}',
+        'Government won': '{{isGovernmentWin|yesno}}',
+        Division: 'No. {{number}}',
+      },
+    },
+  },
 ]
 
 export const moreHealth: Adapter[] = [
@@ -377,6 +615,122 @@ export const moreHealth: Adapter[] = [
       },
     },
   }),
+  {
+    id: 'who-outbreak-news',
+    name: 'WHO Disease Outbreak News',
+    description:
+      'The World Health Organization’s reports on confirmed and suspected outbreaks.',
+    homepage: 'https://www.who.int/emergencies/disease-outbreak-news',
+    category: 'Health & Safety',
+    region: 'Global',
+    request: {
+      url: 'https://www.who.int/api/news/diseaseoutbreaknews',
+      params: {
+        $filter:
+          'PublicationDate ge {date}T00:00:00Z and PublicationDate lt {date+1}T00:00:00Z',
+      },
+    },
+    map: {
+      items: 'value',
+      id: '{{Id}}',
+      title: '{{OverrideTitle ?? Title}}',
+      time: '{{PublicationDate}}',
+      url: 'https://www.who.int/emergencies/disease-outbreak-news/item/{{UrlName}}',
+      body: '{{Summary|text}}',
+      fields: { Report: '{{DonId ?? UrlName}}' },
+    },
+  },
+  {
+    id: 'fda-510k',
+    name: 'FDA Device Clearances (510k)',
+    description:
+      'Medical devices cleared by the FDA as substantially equivalent to ones already sold.',
+    homepage: 'https://open.fda.gov/apis/device/510k/',
+    category: 'Health & Safety',
+    region: 'United States',
+    request: {
+      url: 'https://api.fda.gov/device/510k.json',
+      params: { search: 'decision_date:{date:YYYYMMDD}', limit: 1000 },
+      notFoundIsEmpty: true,
+    },
+    notes: 'Updated weekly.',
+    map: {
+      items: 'results',
+      id: '{{k_number}}',
+      title: '{{device_name}}',
+      time: '{{decision_date}}',
+      url: 'https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID={{k_number}}',
+      fields: {
+        Applicant: '{{applicant}}',
+        Decision: '{{decision_description}}',
+        Panel: '{{advisory_committee_description}}',
+        'Product code': '{{product_code}}',
+        Received: '{{date_received}}',
+        Number: '{{k_number}}',
+      },
+    },
+  },
+  {
+    id: 'fda-pma',
+    name: 'FDA Device Approvals (PMA)',
+    description:
+      'Premarket approval decisions for high-risk medical devices, including supplements.',
+    homepage: 'https://open.fda.gov/apis/device/pma/',
+    category: 'Health & Safety',
+    region: 'United States',
+    request: {
+      url: 'https://api.fda.gov/device/pma.json',
+      params: { search: 'decision_date:{date:YYYYMMDD}', limit: 1000 },
+      notFoundIsEmpty: true,
+    },
+    notes: 'Updated weekly.',
+    map: {
+      items: 'results',
+      id: '{{pma_number}}{{supplement_number}}',
+      title: '{{trade_name}}{{supplement_reason|prefix:": "}}',
+      time: '{{decision_date}}',
+      url: 'https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm?id={{pma_number}}{{supplement_number}}',
+      body: '{{ao_statement}}',
+      fields: {
+        Device: '{{generic_name}}',
+        Applicant: '{{applicant}}',
+        Decision: '{{decision_code}}',
+        Supplement: '{{supplement_type}}',
+        Number: '{{pma_number}}{{supplement_number}}',
+      },
+    },
+  },
+  {
+    id: 'fda-drug-approvals',
+    name: 'FDA Drug Approvals',
+    description:
+      'Drugs@FDA applications with an approval or other action that day: new drugs, generics and label changes.',
+    homepage: 'https://open.fda.gov/apis/drug/drugsfda/',
+    category: 'Health & Safety',
+    region: 'United States',
+    request: {
+      url: 'https://api.fda.gov/drug/drugsfda.json',
+      params: {
+        search: 'submissions.submission_status_date:{date:YYYYMMDD}',
+        limit: 1000,
+      },
+      notFoundIsEmpty: true,
+    },
+    notes: 'Updated weekly.',
+    map: {
+      items: 'results',
+      id: '{{application_number}}',
+      title:
+        '{{products.0.brand_name|lower|capitalize}} ({{products.0.active_ingredients|pluck:name|join|lower}})',
+      url: 'https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo={{application_number|after:A}}',
+      fields: {
+        Sponsor: '{{sponsor_name}}',
+        Form: '{{products.0.dosage_form|lower}}',
+        Route: '{{products.0.route|lower}}',
+        Application: '{{application_number}}',
+      },
+    },
+  },
 ]
 
 const tvmaze = (
@@ -454,6 +808,36 @@ export const moreCulture: Adapter[] = [
       body: '{{body|text}}',
     },
   },
+  {
+    id: 'show-hn',
+    name: 'Show HN',
+    description:
+      'Projects people shared on Hacker News with “Show HN”, via Algolia.',
+    homepage: 'https://news.ycombinator.com/show',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://hn.algolia.com/api/v1/search_by_date',
+      params: {
+        tags: 'show_hn',
+        numericFilters: 'created_at_i>={date:unix},created_at_i<{date+1:unix}',
+        hitsPerPage: 1000,
+      },
+    },
+    map: {
+      items: 'hits',
+      id: '{{objectID}}',
+      title: '{{title|after:"Show HN: "}}',
+      time: '{{created_at_i}}',
+      url: '{{url ?? story_url}}',
+      fields: {
+        Points: '{{points}}',
+        Comments: '{{num_comments}}',
+        By: '{{author}}',
+        Discussion: 'https://news.ycombinator.com/item?id={{objectID}}',
+      },
+    },
+  },
 ]
 
 const CURRENCIES = [
@@ -524,6 +908,42 @@ export const moreEconomy: Adapter[] = [
         Deposits: '${{in|div:1000|fixed:1}}B',
         Withdrawals: '${{out|div:1000|fixed:1}}B',
         Closing: '${{close|div:1000|fixed:1}}B',
+      },
+    },
+  },
+  {
+    id: 'treasury-flows',
+    name: 'Treasury Deposits & Withdrawals',
+    description:
+      'Where the US government’s cash came from and went that day, by category, from the Daily Treasury Statement.',
+    homepage:
+      'https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/deposits-and-withdrawals-of-operating-cash',
+    category: 'Economy',
+    region: 'United States',
+    request: {
+      url: 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/deposits_withdrawals_operating_cash',
+      params: { filter: 'record_date:eq:{date}', 'page[size]': 500 },
+    },
+    notes:
+      'Published around 4 pm ET on the next business day. Amounts in millions.',
+    map: {
+      items: 'data',
+      where: [
+        {
+          value: '{{transaction_catg}}',
+          notMatches: '^(null|sub-total|total)',
+        },
+        { value: '{{transaction_today_amt}}', notIn: ['0', 'null'] },
+      ],
+      id: '{{transaction_type}}-{{src_line_nbr}}',
+      title:
+        '{{transaction_type|lookup:Deposits=In,Withdrawals=Out}}: {{transaction_catg}} ${{transaction_today_amt|number}}M',
+      time: '{{record_date}}',
+      fields: {
+        Type: '{{transaction_type}}',
+        Today: '${{transaction_today_amt|number}}M',
+        'Month to date': '${{transaction_mtd_amt|number}}M',
+        'Fiscal year to date': '${{transaction_fytd_amt|number}}M',
       },
     },
   },

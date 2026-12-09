@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## `v3.4.0` - 2026-12-09
+
+43 more adapters, bringing the total to 154. As before, each one only adds an adapter.
+
+- Earth & Space:
+  - US wildfires and prescribed burns (WFIGS)
+  - photographed species sightings worldwide (GBIF)
+  - NASA EPIC pictures of the whole Earth
+  - daily weather in 20 world cities, and hourly weather in NYC (Open-Meteo)
+- Government & Law:
+  - public meetings in Seattle, Oakland, San Jose, King County, Boston, Pittsburgh, Milwaukee and Cook County (Legistar)
+  - UK House of Lords votes
+- Health & Safety:
+  - FDA device clearances (510k), device approvals (PMA) and drug approvals
+  - WHO Disease Outbreak News
+  - crime reports from Washington DC, Boston and Philadelphia, and Philadelphia shootings
+- Cities: Boston 311
+- Culture & Media: Show HN
+- Economy: Treasury deposits and withdrawals by category
+- Sports:
+  - soccer (ESPN): Liga MX, Brasileirão, Argentine Primera, Eredivisie, Primeira Liga, Scottish Premiership, EFL Championship, FA Cup, UEFA Conference League
+  - other ESPN leagues: NBA G League, NBL, men's college hockey, women's college volleyball, AFL, NASCAR Cup, Premiership Rugby
+  - minor league and winter league baseball (MLB Stats API)
+
 ## `v3.3.0` - 2026-12-09
 
 48 new adapters, bringing the total to 111. Each one only adds an adapter; nothing in the engine changed.

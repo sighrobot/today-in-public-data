@@ -296,9 +296,10 @@ const espn = (
   description,
   homepage: `https://www.espn.com/${path.split('/')[1]}/schedule`,
   category: 'Sports',
-  region:
-    path.includes('soccer') || path.includes('racing') || path.includes('mma')
-      ? 'Global'
+  region: /^(soccer|mma|rugby|racing\/f1)/.test(path)
+    ? 'Global'
+    : /nbl|australian/.test(path)
+      ? 'Australia'
       : 'North America',
   timezone: 'America/New_York',
   request: {
@@ -456,6 +457,140 @@ export const sports: Adapter[] = [
         Circuit: '{{circuit}}',
         Status: '{{status}}',
         Leader: '{{winner}}',
+      },
+    },
+  },
+  espn('liga-mx', 'Liga MX', 'soccer/mex.1', 'Mexican Liga MX matches.'),
+  espn(
+    'brasileirao',
+    'Brasileirão',
+    'soccer/bra.1',
+    'Brazilian Série A matches.',
+  ),
+  espn(
+    'argentina-primera',
+    'Argentine Primera División',
+    'soccer/arg.1',
+    'Argentine top-flight matches.',
+  ),
+  espn('eredivisie', 'Eredivisie', 'soccer/ned.1', 'Dutch Eredivisie matches.'),
+  espn(
+    'primeira-liga',
+    'Primeira Liga',
+    'soccer/por.1',
+    'Portuguese Primeira Liga matches.',
+  ),
+  espn(
+    'scottish-premiership',
+    'Scottish Premiership',
+    'soccer/sco.1',
+    'Scottish Premiership matches.',
+  ),
+  espn(
+    'efl-championship',
+    'EFL Championship',
+    'soccer/eng.2',
+    'English Championship matches.',
+  ),
+  espn('fa-cup', 'FA Cup', 'soccer/eng.fa', 'English FA Cup matches.'),
+  espn(
+    'conference-league',
+    'UEFA Conference League',
+    'soccer/uefa.europa.conf',
+    'UEFA Conference League matches.',
+  ),
+  espn(
+    'g-league',
+    'NBA G League',
+    'basketball/nba-development',
+    'NBA G League games.',
+  ),
+  espn(
+    'nbl',
+    'NBL (Australia)',
+    'basketball/nbl',
+    'Australian National Basketball League games.',
+  ),
+  espn(
+    'mens-college-hockey',
+    'Men’s College Hockey',
+    'hockey/mens-college-hockey',
+    'NCAA Division I men’s hockey games.',
+  ),
+  espn(
+    'womens-college-volleyball',
+    'Women’s College Volleyball',
+    'volleyball/womens-college-volleyball',
+    'NCAA Division I women’s volleyball matches.',
+  ),
+  espn(
+    'afl',
+    'AFL',
+    'australian-football/afl',
+    'Australian Football League matches.',
+  ),
+  espn(
+    'nascar-cup',
+    'NASCAR Cup Series',
+    'racing/nascar-premier',
+    'NASCAR Cup Series races.',
+  ),
+  espn(
+    'premiership-rugby',
+    'Premiership Rugby',
+    'rugby/267979',
+    'English Premiership Rugby matches.',
+  ),
+  {
+    id: 'minor-league-baseball',
+    name: 'Minor League Baseball',
+    description:
+      'Triple-A, Double-A, High-A and Single-A games, from the MLB Stats API.',
+    homepage: 'https://www.milb.com/schedule',
+    category: 'Sports',
+    region: 'North America',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://statsapi.mlb.com/api/v1/schedule?sportId=11&sportId=12&sportId=13&sportId=14',
+      params: { date: '{date}', hydrate: 'league' },
+    },
+    map: {
+      items: 'dates.0.games',
+      id: '{{gamePk}}',
+      title: '{{teams.away.team.name}} at {{teams.home.team.name}}',
+      time: '{{gameDate}}',
+      url: 'https://www.milb.com/gameday/{{gamePk}}',
+      fields: {
+        Score: '{{teams.away.score}} – {{teams.home.score}}',
+        Status: '{{status.detailedState}}',
+        League: '{{teams.home.team.league.name}}',
+        Venue: '{{venue.name}}',
+      },
+    },
+  },
+  {
+    id: 'winter-league-baseball',
+    name: 'Winter League Baseball',
+    description:
+      'Caribbean and Latin American winter league games, from the MLB Stats API.',
+    homepage: 'https://www.mlb.com/winter-leagues',
+    category: 'Sports',
+    region: 'Latin America',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://statsapi.mlb.com/api/v1/schedule',
+      params: { sportId: 17, date: '{date}', hydrate: 'league' },
+    },
+    map: {
+      items: 'dates.0.games',
+      id: '{{gamePk}}',
+      title: '{{teams.away.team.name}} at {{teams.home.team.name}}',
+      time: '{{gameDate}}',
+      fields: {
+        Score: '{{teams.away.score}} – {{teams.home.score}}',
+        Status: '{{status.detailedState}}',
+        League: '{{teams.home.team.league.name}}',
+        Venue: '{{venue.name}}',
       },
     },
   },

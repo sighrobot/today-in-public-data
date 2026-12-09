@@ -367,6 +367,136 @@ export const moreCitySafety: Adapter[] = [
       },
     },
   }),
+  {
+    id: 'dc-crime',
+    name: 'Washington DC Crime',
+    description:
+      'Crime incidents reported by DC’s Metropolitan Police Department.',
+    homepage:
+      'https://opendata.dc.gov/datasets/DCGIS::crime-incidents-in-the-last-30-days',
+    category: 'Health & Safety',
+    region: 'Washington, DC',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://maps2.dcgis.dc.gov/dcgis/rest/services/FEEDS/MPD/MapServer/39/query',
+      params: {
+        where: "REPORT_DAT >= DATE '{date-1}' AND REPORT_DAT < DATE '{date+2}'",
+        outFields:
+          'CCN,REPORT_DAT,OFFENSE,METHOD,SHIFT,BLOCK,WARD,NEIGHBORHOOD_CLUSTER,LATITUDE,LONGITUDE',
+        f: 'json',
+        resultRecordCount: 2000,
+      },
+    },
+    notes: 'The last 30 days only.',
+    map: {
+      items: 'features',
+      id: '{{attributes.CCN}}',
+      title: '{{attributes.OFFENSE|lower|capitalize}}',
+      time: '{{attributes.REPORT_DAT}}',
+      fields: {
+        Method: '{{attributes.METHOD|lower|capitalize}}',
+        Block: '{{attributes.BLOCK|title}}',
+        Ward: '{{attributes.WARD}}',
+        Cluster: '{{attributes.NEIGHBORHOOD_CLUSTER}}',
+        Shift: '{{attributes.SHIFT|lower|capitalize}}',
+        Case: '{{attributes.CCN}}',
+      },
+      lat: '{{attributes.LATITUDE}}',
+      lon: '{{attributes.LONGITUDE}}',
+    },
+  },
+  {
+    id: 'boston-crime',
+    name: 'Boston Crime Reports',
+    description: 'Incident reports filed by the Boston Police Department.',
+    homepage:
+      'https://data.boston.gov/dataset/crime-incident-reports-august-2015-to-date-source-new-system',
+    category: 'Health & Safety',
+    region: 'Boston',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://data.boston.gov/api/3/action/datastore_search_sql',
+      params: {
+        sql: `SELECT * FROM "b973d8cb-eeb2-4e7e-99da-c92938efc9c0" WHERE "OCCURRED_ON_DATE" >= '{date}' AND "OCCURRED_ON_DATE" < '{date+1}' LIMIT 5000`,
+      },
+    },
+    map: {
+      items: 'result.records',
+      id: '{{_id}}',
+      title: '{{OFFENSE_DESCRIPTION|lower|capitalize}}',
+      time: '{{OCCURRED_ON_DATE}}',
+      fields: {
+        Street: '{{STREET|title}}',
+        District: '{{DISTRICT}}',
+        Shooting: '{{SHOOTING|lookup:0=No,1=Yes}}',
+        Incident: '{{INCIDENT_NUMBER}}',
+      },
+      lat: '{{Lat}}',
+      lon: '{{Long}}',
+    },
+  },
+  {
+    id: 'philadelphia-crime',
+    name: 'Philadelphia Crime',
+    description:
+      'Part I and II crime incidents reported by the Philadelphia Police Department.',
+    homepage: 'https://opendataphilly.org/datasets/crime-incidents/',
+    category: 'Health & Safety',
+    region: 'Philadelphia',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://phl.carto.com/api/v2/sql',
+      params: {
+        q: "SELECT objectid, dc_key, dispatch_date_time, text_general_code, location_block, dc_dist, psa, point_x, point_y FROM incidents_part1_part2 WHERE dispatch_date = '{date}'",
+      },
+    },
+    map: {
+      items: 'rows',
+      id: '{{objectid}}',
+      title: '{{text_general_code}}',
+      time: '{{dispatch_date_time}}',
+      fields: {
+        Block: '{{location_block|title}}',
+        District: '{{dc_dist}}',
+        PSA: '{{psa}}',
+        Incident: '{{dc_key}}',
+      },
+      lat: '{{point_y}}',
+      lon: '{{point_x}}',
+    },
+  },
+  {
+    id: 'philadelphia-shootings',
+    name: 'Philadelphia Shootings',
+    description:
+      'Shooting victims recorded by the Philadelphia Police Department.',
+    homepage: 'https://opendataphilly.org/datasets/shooting-victims/',
+    category: 'Health & Safety',
+    region: 'Philadelphia',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://phl.carto.com/api/v2/sql',
+      params: {
+        q: "SELECT objectid, dc_key, date_, time, location, wound, fatal, age, sex, officer_involved, inside, dist, point_x, point_y FROM shootings WHERE date_ = '{date}'",
+      },
+    },
+    map: {
+      items: 'rows',
+      id: '{{objectid}}',
+      title: '{{fatal|lookup:0=Shooting,1=Fatal shooting}}: {{location|title}}',
+      time: '{{date_|slice:0:10}}T{{time}}',
+      fields: {
+        Wound: '{{wound}}',
+        Age: '{{age}}',
+        Sex: '{{sex}}',
+        Indoors: '{{inside|lookup:0=No,1=Yes}}',
+        'Officer involved': '{{officer_involved|lookup:N=No,Y=Yes}}',
+        District: '{{dist}}',
+      },
+      lat: '{{point_y}}',
+      lon: '{{point_x}}',
+    },
+  },
 ]
 
 /** 311 and civic datasets from more city portals. */
@@ -522,4 +652,36 @@ export const moreCities: Adapter[] = [
       },
     },
   }),
+  {
+    id: 'boston-311',
+    name: 'Boston 311',
+    description: 'Service requests made to BOS:311.',
+    homepage: 'https://data.boston.gov/dataset/311-service-requests',
+    category: 'Cities',
+    region: 'Boston',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://data.boston.gov/api/3/action/datastore_search_sql',
+      params: {
+        sql: `SELECT * FROM "254adca6-64ab-4c5c-9fc0-a6da622be185" WHERE open_date >= '{date}' AND open_date < '{date+1}' LIMIT 5000`,
+      },
+    },
+    map: {
+      items: 'result.records',
+      id: '{{case_id}}',
+      title: '{{service_name}}',
+      time: '{{open_date}}',
+      end: '{{close_date}}',
+      fields: {
+        Status: '{{case_status}}',
+        Department: '{{assigned_department}}',
+        Address: '{{full_address}}',
+        Neighborhood: '{{neighborhood}}',
+        Channel: '{{report_source}}',
+        Closure: '{{closure_reason}}',
+      },
+      lat: '{{latitude}}',
+      lon: '{{longitude}}',
+    },
+  },
 ]
