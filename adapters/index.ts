@@ -12,6 +12,7 @@ import {
   moreScience,
 } from './more'
 import { moreCities, moreCitySafety } from './more-cities'
+import { evenMoreCities, evenMoreCitySafety } from './even-more-cities'
 import { meetings } from './meetings'
 
 /** Every built-in adapter, in display order within each category. */
@@ -26,8 +27,10 @@ export const adapters: Adapter[] = [
   ...moreHealth,
   ...citySafety,
   ...moreCitySafety,
+  ...evenMoreCitySafety,
   ...cities,
   ...moreCities,
+  ...evenMoreCities,
   ...culture,
   ...moreCulture,
   ...economy,

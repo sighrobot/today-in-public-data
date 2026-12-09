@@ -1,5 +1,37 @@
 # CHANGELOG
 
+## `v3.6.0` - 2026-12-09
+
+71 more adapters, bringing the total to 261. A new `arcgis()` helper (like `socrata()`, it only builds a plain adapter) opens up city data published on ArcGIS rather than Socrata, and `socrata()` now takes an `order` for grouped queries.
+
+- Earth & Space: Italian earthquakes (INGV), England flood warnings (Environment Agency)
+- Government & Law: FCC consumer complaints, counted by issue
+- Health & Safety:
+  - police calls in Boise, Boulder and Sacramento, and the Worcester police log
+  - crime in Fort Worth, Louisville, Minneapolis and Raleigh
+  - fire incidents in Cleveland and Philadelphia
+  - Dallas dog bites, UK food alerts
+- Cities:
+  - 311 in Washington DC, Cleveland and Dallas
+  - Austin Animal Center intakes and outcomes
+  - Chicago building violations and utility strikes
+  - Cincinnati code enforcement
+  - food inspections in King County (WA) and Montgomery County (MD)
+  - Edmonton parking tickets, counted by offence
+- Culture & Media: National Park events, the most-starred new GitHub repos
+- Economy:
+  - CFPB consumer complaints, counted by product
+  - US electricity generation by fuel (EIA)
+  - SEC quarterly reports, Form D private placements, proxy statements, merger registrations and delistings
+- Sports: 36 more ESPN leagues:
+  - women's football: WSL, Women's Champions League, Women's FA Cup
+  - EFL League One and Two, Carabao Cup
+  - LaLiga 2, Copa del Rey, 2. Bundesliga, DFB-Pokal, Serie B, Coppa Italia, Ligue 2, Coupe de France
+  - Belgian, Austrian, Swiss, Danish, Greek, Turkish, Saudi, Australian, Japanese, Chinese and Indian top flights
+  - AFC and CAF Champions Leagues, UEFA Nations League
+  - rugby: Six Nations, Champions Cup, Top 14, URC, Super Rugby
+  - women's college hockey, CFL, NLL
+
 ## `v3.5.0` - 2026-12-09
 
 36 more adapters, bringing the total to 190. Again, each one only adds an adapter.

@@ -83,6 +83,36 @@ const SEC_FORMS: Array<[string, string, string, string]> = [
     'SCHEDULE 13D,SCHEDULE 13D/A,SC 13D,SC 13D/A',
     'Schedule 13D filings: investors taking 5%+ stakes with plans to influence a company.',
   ],
+  [
+    'sec-quarterly-reports',
+    'SEC Quarterly Reports',
+    '10-Q',
+    'Quarterly reports filed by public companies (10-Q).',
+  ],
+  [
+    'sec-private-placements',
+    'SEC Private Placements',
+    'D',
+    'Form D notices of exempt offerings: startups and funds raising money privately.',
+  ],
+  [
+    'sec-proxy-statements',
+    'SEC Proxy Statements',
+    'DEF 14A,DEFM14A',
+    'Definitive proxy statements ahead of shareholder meetings and merger votes.',
+  ],
+  [
+    'sec-merger-registrations',
+    'SEC Merger Registrations',
+    'S-4,F-4,S-4/A,F-4/A',
+    'Registration statements for shares issued in mergers and exchange offers (S-4, F-4).',
+  ],
+  [
+    'sec-delistings',
+    'SEC Delistings',
+    '25-NSE,25',
+    'Notices that a security is being removed from an exchange (Form 25).',
+  ],
 ]
 
 export const moreEarthSpace: Adapter[] = [
@@ -449,6 +479,66 @@ export const moreEarthSpace: Adapter[] = [
         'Peak class': '{{max_class}}',
         'Start class': '{{begin_class}}',
         Satellite: 'GOES-{{satellite}}',
+      },
+    },
+  },
+  {
+    id: 'ingv-earthquakes',
+    name: 'Italian Earthquakes',
+    description:
+      'Earthquakes of magnitude 2 and up in and around Italy, from the INGV seismic network.',
+    homepage: 'https://terremoti.ingv.it/',
+    category: 'Earth & Space',
+    region: 'Italy',
+    timezone: 'Europe/Rome',
+    request: {
+      url: 'https://webservices.ingv.it/fdsnws/event/1/query',
+      params: {
+        format: 'geojson',
+        starttime: '{date-1}T22:00:00',
+        endtime: '{date+1}T00:00:00',
+        minmag: 2,
+      },
+    },
+    map: {
+      items: 'features',
+      id: '{{properties.eventId}}',
+      title: 'M{{properties.mag}} {{properties.place}}',
+      time: '{{properties.time}}Z',
+      url: 'https://terremoti.ingv.it/event/{{properties.eventId}}',
+      fields: {
+        Magnitude: '{{properties.mag}} {{properties.magType}}',
+        Depth: '{{geometry.coordinates.2}} km',
+        Event: '{{properties.eventId}}',
+      },
+      lat: '{{geometry.coordinates.1}}',
+      lon: '{{geometry.coordinates.0}}',
+    },
+  },
+  {
+    id: 'uk-flood-warnings',
+    name: 'England Flood Warnings',
+    description:
+      'Flood alerts and warnings in force from the Environment Agency.',
+    homepage: 'https://check-for-flooding.service.gov.uk/',
+    category: 'Earth & Space',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://environment.data.gov.uk/flood-monitoring/id/floods',
+    },
+    notes: 'Only alerts in force right now, so past days are empty.',
+    map: {
+      items: 'items',
+      id: '{{floodAreaID}}',
+      title: '{{severity}}: {{description}}',
+      time: '{{timeRaised}}',
+      body: '{{message|text}}',
+      fields: {
+        Severity: '{{severity}}',
+        Area: '{{eaAreaName}}',
+        County: '{{floodArea.county}}',
+        River: '{{floodArea.riverOrSea}}',
       },
     },
   },
@@ -1011,6 +1101,31 @@ export const moreHealth: Adapter[] = [
       },
     },
   },
+  {
+    id: 'uk-food-alerts',
+    name: 'UK Food Alerts',
+    description:
+      'Product recalls and allergy alerts from the UK Food Standards Agency.',
+    homepage: 'https://www.food.gov.uk/news-alerts/search/alerts',
+    category: 'Health & Safety',
+    region: 'United Kingdom',
+    timezone: 'Europe/London',
+    request: {
+      url: 'https://data.food.gov.uk/food-alerts/id',
+      params: { since: '{date}T00:00:00Z', _limit: 100 },
+    },
+    map: {
+      items: 'items',
+      id: '{{notation}}',
+      title: '{{title}}',
+      time: '{{created}}',
+      url: '{{alertURL}}',
+      fields: {
+        Business: '{{reportingBusiness.commonName}}',
+        Alert: '{{notation}}',
+      },
+    },
+  },
 ]
 
 const tvmaze = (
@@ -1225,6 +1340,78 @@ export const moreCulture: Adapter[] = [
       id: '{{game}}',
       title: '{{game}}: {{numbers}}',
       fields: { Bonus: '{{bonus}}' },
+    },
+  },
+  {
+    id: 'nps-events',
+    name: 'National Park Events',
+    description:
+      'Ranger programs, guided walks and other events in US national parks.',
+    homepage: 'https://www.nps.gov/planyourvisit/calendar.htm',
+    category: 'Culture & Media',
+    region: 'United States',
+    request: {
+      url: 'https://developer.nps.gov/api/v1/events',
+      params: {
+        api_key: '{secret:DATA_GOV_API_KEY|DEMO_KEY}',
+        dateStart: '{date}',
+        dateEnd: '{date}',
+        pageSize: 50,
+      },
+    },
+    key: DATA_GOV_KEY,
+    notes:
+      'The API returns at most 50 events per request: the first 50 of the day.',
+    map: {
+      items: 'data',
+      id: '{{id}}',
+      title: '{{title|text}}',
+      url: '{{infourl ?? regresurl}}',
+      body: '{{description|text|truncate:400}}',
+      fields: {
+        Park: '{{parkfullname}}',
+        Time: '{{times.0.timestart}}{{times.0.timeend|prefix:" – "}}',
+        Location: '{{location|text}}',
+        Free: '{{isfree|yesno}}',
+        Category: '{{category}}',
+      },
+      lat: '{{latitude}}',
+      lon: '{{longitude}}',
+    },
+  },
+  {
+    id: 'github-new-repos',
+    name: 'New GitHub Repos',
+    description:
+      'The most-starred GitHub repositories created on the day, via GitHub search.',
+    homepage: 'https://github.com/search?q=stars%3A%3E10&type=repositories',
+    category: 'Culture & Media',
+    region: 'Global',
+    request: {
+      url: 'https://api.github.com/search/repositories',
+      params: {
+        q: 'created:{date} stars:>=10',
+        sort: 'stars',
+        order: 'desc',
+        per_page: 50,
+      },
+      headers: { accept: 'application/vnd.github+json' },
+    },
+    notes:
+      'Stars keep piling up after the day, so past days rank differently. GitHub allows 10 unauthenticated searches a minute.',
+    map: {
+      items: 'items',
+      id: '{{id}}',
+      title: '{{full_name}}',
+      time: '{{created_at}}',
+      url: '{{html_url}}',
+      body: '{{description}}',
+      fields: {
+        Stars: '{{stargazers_count|number}}',
+        Language: '{{language}}',
+        Topics: '{{topics|join:", "}}',
+        License: '{{license.spdx_id}}',
+      },
     },
   },
 ]
@@ -1474,4 +1661,77 @@ export const moreEconomy: Adapter[] = [
       },
     },
   })),
+  {
+    id: 'cfpb-complaints',
+    name: 'CFPB Consumer Complaints',
+    description:
+      'Complaints about banks, lenders and credit bureaus received by the Consumer Financial Protection Bureau, counted by product.',
+    homepage:
+      'https://www.consumerfinance.gov/data-research/consumer-complaints/',
+    category: 'Economy',
+    region: 'United States',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/',
+      params: {
+        date_received_min: '{date}',
+        date_received_max: '{date+1}',
+        size: 0,
+      },
+    },
+    jq: '.aggregations.product.product.buckets | map({product: .key, n: .doc_count, kinds: [."sub_product.raw".buckets[] | "\\(.key) (\\(.doc_count))"]})',
+    notes:
+      'Complaints are published once the company responds or after 15 days, so recent days fill in over time.',
+    map: {
+      id: '{{product}}',
+      title: '{{product}}',
+      body: '{{n|number}} complaints',
+      fields: {
+        Complaints: '{{n|number}}',
+        Kinds: '{{kinds|join:", "}}',
+      },
+    },
+  },
+  {
+    id: 'us-power-generation',
+    name: 'US Electricity Generation',
+    description:
+      'How the Lower 48 states made their electricity on the day, by fuel, from the EIA grid monitor.',
+    homepage: 'https://www.eia.gov/electricity/gridmonitor/',
+    category: 'Economy',
+    region: 'United States',
+    timezone: 'America/New_York',
+    request: {
+      url: 'https://api.eia.gov/v2/electricity/rto/daily-fuel-type-data/data/',
+      params: {
+        api_key: '{secret:EIA_API_KEY|DEMO_KEY}',
+        frequency: 'daily',
+        'data[0]': 'value',
+        'facets[respondent][]': 'US48',
+        'facets[timezone][]': 'Eastern',
+        start: '{date}',
+        end: '{date}',
+      },
+    },
+    key: {
+      env: 'EIA_API_KEY',
+      signup: 'https://www.eia.gov/opendata/register.php',
+    },
+    jq: '.response.data | (map(.value | tonumber) | add) as $t | if length == 0 then [] else [reduce .[] as $r ({total: ($t / 1000 | round)}; .[$r.fueltype] = "\\(($r.value | tonumber) / 1000 | round) GWh (\\(($r.value | tonumber) * 100 / $t | round)%)")] end',
+    notes: 'The grid monitor publishes a day or two later.',
+    map: {
+      id: 'us48',
+      title: 'Lower 48 generated {{total|number}} GWh',
+      fields: {
+        'Natural gas': '{{NG}}',
+        Nuclear: '{{NUC}}',
+        Coal: '{{COL}}',
+        Wind: '{{WND}}',
+        Solar: '{{SUN}}',
+        Hydro: '{{WAT}}',
+        Petroleum: '{{OIL}}',
+        Other: '{{OTH}}',
+      },
+    },
+  },
 ]
