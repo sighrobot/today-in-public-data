@@ -24,6 +24,8 @@ export interface SocrataOptions {
   where?: string
   select?: string
   group?: string
+  /** Defaults to the date column; set it when `group` leaves that out. */
+  order?: string
   limit?: number
   map: MapSpec
   notes?: string
@@ -36,7 +38,7 @@ export function socrata(o: SocrataOptions): Adapter {
     : `${o.dateField} >= '{date}T00:00:00' AND ${o.dateField} < '{date+1}T00:00:00'`
   const params: Record<string, string | number> = {
     $where: o.where ? `${range} AND (${o.where})` : range,
-    $order: `${o.dateField} ASC`,
+    $order: o.order ?? `${o.dateField} ASC`,
     $limit: o.limit ?? 10000,
   }
   if (o.select) params.$select = o.select

@@ -5,6 +5,112 @@ const DATA_GOV_KEY = {
   signup: 'https://api.data.gov/signup/',
 }
 
+const FEDERAL_REGISTER_FIELDS =
+  'https://www.federalregister.gov/api/v1/documents.json?fields[]=document_number&fields[]=title&fields[]=type' +
+  '&fields[]=abstract&fields[]=html_url&fields[]=publication_date&fields[]=agencies' +
+  '&fields[]=comments_close_on&fields[]=effective_on&fields[]=significant'
+
+/** A filtered Federal Register feed: same documents as `federal-register`, narrowed by `conditions`. */
+const federalRegister = (
+  id: string,
+  name: string,
+  description: string,
+  conditions: Record<string, string>,
+  homepage: string,
+): Adapter => ({
+  id,
+  name,
+  description,
+  homepage,
+  category: 'Government & Law',
+  region: 'United States',
+  request: {
+    url: FEDERAL_REGISTER_FIELDS,
+    params: {
+      'conditions[publication_date][is]': '{date}',
+      ...conditions,
+      per_page: 1000,
+      order: 'oldest',
+    },
+  },
+  notes: 'Published on business days.',
+  map: {
+    items: 'results',
+    id: '{{document_number}}',
+    title: '{{title}}',
+    time: '{{publication_date}}',
+    url: '{{html_url}}',
+    body: '{{abstract}}',
+    fields: {
+      Type: '{{type}}',
+      Agencies: '{{agencies|pluck:name|join}}',
+      'Comments close': '{{comments_close_on}}',
+      Effective: '{{effective_on}}',
+      Significant: '{{significant|yesno}}',
+      Document: '{{document_number}}',
+    },
+  },
+})
+
+/** Agencies with their own Federal Register feed: [slug, short name, name]. */
+const FEDERAL_REGISTER_AGENCIES: Array<[string, string, string]> = [
+  ['environmental-protection-agency', 'EPA', 'Environmental Protection Agency'],
+  ['food-and-drug-administration', 'FDA', 'Food and Drug Administration'],
+  ['federal-aviation-administration', 'FAA', 'Federal Aviation Administration'],
+  [
+    'securities-and-exchange-commission',
+    'SEC',
+    'Securities and Exchange Commission',
+  ],
+  [
+    'federal-communications-commission',
+    'FCC',
+    'Federal Communications Commission',
+  ],
+  ['energy-department', 'DOE', 'Department of Energy'],
+  ['defense-department', 'DOD', 'Department of Defense'],
+  ['homeland-security-department', 'DHS', 'Department of Homeland Security'],
+  ['interior-department', 'DOI', 'Department of the Interior'],
+  ['agriculture-department', 'USDA', 'Department of Agriculture'],
+  ['commerce-department', 'DOC', 'Department of Commerce'],
+  ['treasury-department', 'Treasury', 'Department of the Treasury'],
+  [
+    'health-and-human-services-department',
+    'HHS',
+    'Department of Health and Human Services',
+  ],
+  ['transportation-department', 'DOT', 'Department of Transportation'],
+  ['labor-department', 'DOL', 'Department of Labor'],
+  ['education-department', 'ED', 'Department of Education'],
+  ['justice-department', 'DOJ', 'Department of Justice'],
+  ['state-department', 'State', 'Department of State'],
+  ['internal-revenue-service', 'IRS', 'Internal Revenue Service'],
+  [
+    'centers-for-medicare-medicaid-services',
+    'CMS',
+    'Centers for Medicare & Medicaid Services',
+  ],
+  ['fish-and-wildlife-service', 'FWS', 'Fish and Wildlife Service'],
+  [
+    'national-oceanic-and-atmospheric-administration',
+    'NOAA',
+    'National Oceanic and Atmospheric Administration',
+  ],
+  ['nuclear-regulatory-commission', 'NRC', 'Nuclear Regulatory Commission'],
+  [
+    'federal-energy-regulatory-commission',
+    'FERC',
+    'Federal Energy Regulatory Commission',
+  ],
+  [
+    'consumer-financial-protection-bureau',
+    'CFPB',
+    'Consumer Financial Protection Bureau',
+  ],
+  ['federal-reserve-system', 'Fed', 'Federal Reserve System'],
+  ['coast-guard', 'USCG', 'Coast Guard'],
+]
+
 export const government: Adapter[] = [
   {
     id: 'federal-register',
@@ -43,6 +149,46 @@ export const government: Adapter[] = [
       },
     },
   },
+  federalRegister(
+    'presidential-documents',
+    'Presidential Documents',
+    'Executive orders, proclamations, memoranda and other presidential documents in the Federal Register.',
+    { 'conditions[type][]': 'PRESDOCU' },
+    'https://www.federalregister.gov/presidential-documents',
+  ),
+  federalRegister(
+    'executive-orders',
+    'Executive Orders',
+    'Executive orders as published in the Federal Register.',
+    {
+      'conditions[type][]': 'PRESDOCU',
+      'conditions[presidential_document_type][]': 'executive_order',
+    },
+    'https://www.federalregister.gov/presidential-documents/executive-orders',
+  ),
+  federalRegister(
+    'final-rules',
+    'Final Rules',
+    'Final rules published in the Federal Register.',
+    { 'conditions[type][]': 'RULE' },
+    'https://www.federalregister.gov/documents/search?conditions%5Btype%5D%5B%5D=RULE',
+  ),
+  federalRegister(
+    'proposed-rules',
+    'Proposed Rules',
+    'Proposed rules open for public comment, from the Federal Register.',
+    { 'conditions[type][]': 'PRORULE' },
+    'https://www.federalregister.gov/documents/search?conditions%5Btype%5D%5B%5D=PRORULE',
+  ),
+  ...FEDERAL_REGISTER_AGENCIES.map(([slug, short, name]) =>
+    federalRegister(
+      `federal-register-${short.toLowerCase()}`,
+      `Federal Register: ${short}`,
+      `Rules, proposed rules and notices from the ${name}.`,
+      { 'conditions[agencies][]': slug },
+      `https://www.federalregister.gov/agencies/${slug}`,
+    ),
+  ),
   {
     id: 'fema-declarations',
     name: 'FEMA Disaster Declarations',
